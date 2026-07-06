@@ -1491,13 +1491,95 @@ class BluetoothPrinterService {
   async initializePrinter() {
     try {
       const initCommands = new Uint8Array([
-        0x1b, 0x40, 0x1b, 0x33, 0x00, 0x1d, 0x21, 0x00, 0x1b, 0x61, 0x00,
+        0x1b, 0x40,        
+        0x1b, 0x33, 0x18,   
+        0x1b, 0x61, 0x00,   
+        0x1b, 0x74, 0x11,  
+        0x1b, 0x21, 0x22,  
       ]);
       await this.characteristic.writeValue(initCommands);
+      await new Promise(resolve => setTimeout(resolve, 100));
     } catch (error) {
       console.error("Printer initialization error:", error);
     }
   }
+
+    async setFontSize(size) {
+    if (!this.isConnected || !this.characteristic) {
+      throw new Error("Printer not connected");
+    }
+
+    // ESC/POS font size commands
+    // 0x00 = Normal
+    // 0x11 = Double height
+    // 0x22 = Double width
+    // 0x33 = Double height & width
+    const command = new Uint8Array([0x1d, 0x21, size]);
+    await this.characteristic.writeValue(command);
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+
+  // Method to reset font size to normal
+  async resetFontSize() {
+    if (!this.isConnected || !this.characteristic) {
+      throw new Error("Printer not connected");
+    }
+
+    const command = new Uint8Array([0x1d, 0x21, 0x00]);
+    await this.characteristic.writeValue(command);
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+
+  async printReceiptWithLargeFont(text) {
+    if (!this.isConnected || !this.characteristic) {
+      throw new Error("Printer not connected");
+    }
+
+    try {
+      // Split text into sections that need larger font
+      const lines = text.split('\n');
+      
+      for (const line of lines) {
+        // Check if line contains customer info or headers
+        if (line.includes('အမည်') || 
+            line.includes('ဖုန်း') || 
+            line.includes('မြို့') || 
+            line.includes('လိပ်စာ') ||
+            line.includes('Customer Information') ||
+            line.includes('================================') ||
+            line.includes('--------------------------------') ||
+            line.includes('Order Items') ||
+            line.includes('TOTAL') ||
+            line.includes('စုစုပေါင်း')) {
+          
+          // Use larger font for important text
+          await this.setFontSize(0x22); // Double width
+          const encoder = new TextEncoder();
+          const data = encoder.encode(line + '\n');
+          await this.characteristic.writeValue(data);
+          await new Promise(resolve => setTimeout(resolve, 50));
+          await this.resetFontSize();
+        } else {
+          // Normal font for other text
+          const encoder = new TextEncoder();
+          const data = encoder.encode(line + '\n');
+          await this.characteristic.writeValue(data);
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
+      }
+
+      // Feed paper
+      const feedCommands = new Uint8Array([0x1b, 0x64, 0x05]);
+      await this.characteristic.writeValue(feedCommands);
+
+      return true;
+    } catch (error) {
+      console.error("Print error:", error);
+      throw error;
+    }
+  }
+
+
 
   async printReceipt(text) {
     if (!this.isConnected || !this.characteristic) {
@@ -1505,6 +1587,7 @@ class BluetoothPrinterService {
     }
 
     try {
+      await this.setFontSize(0x22); 
       const encoder = new TextEncoder();
       const data = encoder.encode(text);
 
@@ -1514,7 +1597,7 @@ class BluetoothPrinterService {
         await this.characteristic.writeValue(chunk);
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
-
+      await this.resetFontSize();
       const feedCommands = new Uint8Array([0x1b, 0x64, 0x03]);
       await this.characteristic.writeValue(feedCommands);
 
@@ -1635,9 +1718,6 @@ class RecipeGenerator {
     const lines = [];
     const width = 48;
 
-    lines.push("\n\n");
-
-    // Customer Information - Bilingual
     lines.push("Customer Information");
     lines.push("-".repeat(width));
     lines.push(`Name : ${orderData.name || "N/A"}`);
@@ -1913,7 +1993,7 @@ function CreateOrEditOrder() {
       if (device) {
         await printerService.connectToDevice(device);
         setPrinterConnected(true);
-        customToast.success(
+        console.log(
           "Connected",
           `Connected to ${device.name || "Printer"}`
         );
@@ -1922,7 +2002,7 @@ function CreateOrEditOrder() {
     } catch (error) {
       console.error("Printer connection error:", error);
       if (!error.message?.includes("cancelled")) {
-        customToast.error("Connection Failed", error.message);
+        console.log("Connection Failed", error.message);
       }
     } finally {
       setIsConnecting(false);
@@ -1933,7 +2013,7 @@ function CreateOrEditOrder() {
     if (printer) {
       printer.disconnect();
       setPrinterConnected(false);
-      customToast.info("Disconnected", "Printer disconnected");
+      console.log("Disconnected", "Printer disconnected");
     }
   };
 
@@ -1941,7 +2021,7 @@ function CreateOrEditOrder() {
     const printerService = BluetoothPrinterService.getInstance();
 
     if (!printerService.isPrinterConnected()) {
-      customToast.info(
+      console.log(
         "Connect Printer",
         "Please connect to a Bluetooth printer first."
       );
@@ -1957,7 +2037,7 @@ function CreateOrEditOrder() {
       return true;
     } catch (error) {
       console.error("Print error:", error);
-      customToast.error("Print Failed", error.message);
+      
       return false;
     } finally {
       setIsPrinting(false);
