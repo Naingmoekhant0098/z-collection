@@ -1713,6 +1713,62 @@ function CreateOrEditOrder() {
     }
   };
 
+
+  // Add to CreateOrEditOrder.js component
+const testDifferentEncodings = async () => {
+  if (!printer.isPrinterConnected()) {
+   console.log("Connect Printer", "Please connect to a printer first.");
+    setShowPrinterControls(true);
+    return;
+  }
+
+  setIsTestPrinting(true);
+  try {
+    // Test 1: Simple Myanmar text
+    const test1 = `
+================================
+မင်္ဂလာပါ
+Hello
+================================
+    `;
+  
+    const test2 = `
+================================
+   အော်ဒါစမ်းသပ်ပုံနှိပ်ခြင်း
+================================
+အမည်: မောင်မောင်
+ဖုန်း: 09-12345678
+လိပ်စာ: ရန်ကုန်မြို့
+--------------------------------
+ပစ္စည်းများ:
+1. အင်္ကျီ  (L/အနက်)  1×15000Ks
+   စုစုပေါင်း: 15000 Ks
+================================
+စုစုပေါင်း: 15000 Ks
+================================
+ကျေးဇူးတင်ပါတယ်!
+================================
+    `;
+
+    // Try different methods
+    console.log('Testing CP437...');
+    await printer.printMyanmarTextCP437(test1);
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
+    console.log('Testing UTF-8...');
+    await printer.printMyanmarTextUTF8(test2);
+    
+    customToast.success("Success", "Test prints completed!");
+  } catch (error) {
+    console.error("Test print error:", error);
+    customToast.error("Test Failed", error.message);
+  } finally {
+    setIsTestPrinting(false);
+  }
+};
+
+
+
   // Save Order
   const handleSaveOrder = async (e) => {
     e?.preventDefault?.();
@@ -1900,7 +1956,7 @@ function CreateOrEditOrder() {
               </button>
 
               <button
-                onClick={handleSaveOrder}
+                onClick={testDifferentEncodings}
                 disabled={isFetchingOrder || isLoading || isPrinting}
                 className="flex items-center gap-2 bg-main text-white px-4 py-2.5 rounded-lg text-xs hover:bg-slate-800 transition-colors shadow-sm disabled:opacity-50"
               >
