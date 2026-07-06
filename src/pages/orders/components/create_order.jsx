@@ -2320,7 +2320,7 @@ function CreateOrEditOrder() {
           status: "pending",
         });
         setSelectedProduct(null);
-        navigate("/orders");
+        // navigate("/orders");
       } else {
         customToast.error("Save Failed", res?.message || "Error processing request.");
       }
