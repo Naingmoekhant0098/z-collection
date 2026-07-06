@@ -2704,7 +2704,6 @@
 // }
 
 // export default CreateOrEditOrder;
-
 import React, { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import html2canvas from "html2canvas";
@@ -2757,7 +2756,9 @@ import { ProductService } from "../../../services/PostService";
 import { OrderService } from "../../../services/OrderService";
 import LoadingOverlay from "../../../components/Loading";
 
- 
+// ==========================================
+// BLUETOOTH PRINTER SERVICE - FULLY FIXED
+// ==========================================
 class BluetoothPrinterService {
   static instance = null;
 
@@ -2891,58 +2892,85 @@ class BluetoothPrinterService {
     }
   }
 
+  // ==========================================
+  // FIXED: printCanvasImage - Better image processing
+  // ==========================================
   async printCanvasImage(canvas) {
     if (!this.isConnected || !this.characteristic) {
       throw new Error("Printer not connected");
     }
 
-    const ctx = canvas.getContext("2d");
-    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    try {
+      // FIX 1: Create a temporary canvas to ensure proper format
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = canvas.width;
+      tempCanvas.height = canvas.height;
+      const tempCtx = tempCanvas.getContext("2d");
+      
+      // FIX 2: Force black and white only
+      tempCtx.fillStyle = "#FFFFFF";
+      tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+      tempCtx.drawImage(canvas, 0, 0);
+      
+      // Get image data from clean canvas
+      const imgData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
+      
+      const widthBytes = Math.floor((tempCanvas.width + 7) / 8);
+      const heightPixels = tempCanvas.height;
+      const escPosData = [];
 
-    const widthBytes = Math.floor((canvas.width + 7) / 8);
-    const heightPixels = canvas.height;
+      // GS v 0 command for raster bitmap
+      escPosData.push(0x1d, 0x76, 0x30, 0x00);
+      escPosData.push(widthBytes & 0xff);
+      escPosData.push((widthBytes >> 8) & 0xff);
+      escPosData.push(heightPixels & 0xff);
+      escPosData.push((heightPixels >> 8) & 0xff);
 
-    const escPosData = [];
+      // FIX 3: Better threshold for thermal printers
+      for (let y = 0; y < heightPixels; y++) {
+        for (let xBytes = 0; xBytes < widthBytes; xBytes++) {
+          let byteVal = 0;
+          for (let bit = 0; bit < 8; bit++) {
+            const xIdx = xBytes * 8 + bit;
+            if (xIdx < tempCanvas.width) {
+              const dataIdx = (y * tempCanvas.width + xIdx) * 4;
+              const r = imgData.data[dataIdx];
+              const g = imgData.data[dataIdx + 1];
+              const b = imgData.data[dataIdx + 2];
+              const alpha = imgData.data[dataIdx + 3];
 
-    escPosData.push(0x1d, 0x76, 0x30, 0x00);
-    escPosData.push(widthBytes & 0xff);
-    escPosData.push((widthBytes >> 8) & 0xff);
-    escPosData.push(heightPixels & 0xff);
-    escPosData.push((heightPixels >> 8) & 0xff);
-    for (let y = 0; y < heightPixels; y++) {
-      for (let xBytes = 0; xBytes < widthBytes; xBytes++) {
-        let byteVal = 0;
-        for (let bit = 0; bit < 8; bit++) {
-          const xIdx = xBytes * 8 + bit;
-          if (xIdx < canvas.width) {
-            const dataIdx = (y * canvas.width + xIdx) * 4;
-            const r = imgData.data[dataIdx];
-            const g = imgData.data[dataIdx + 1];
-            const b = imgData.data[dataIdx + 2];
-            const alpha = imgData.data[dataIdx + 3];
-
-            const intensity = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-            if (alpha > 128 && intensity < 160) {
-              byteVal |= 1 << (7 - bit);
+              // Simple brightness threshold - better for thermal printers
+              const brightness = (r + g + b) / 3;
+              // Print black if brightness < 128 and alpha > 128
+              if (alpha > 128 && brightness < 128) {
+                byteVal |= 1 << (7 - bit);
+              }
             }
           }
+          escPosData.push(byteVal);
         }
-        escPosData.push(byteVal);
       }
+
+      const payload = new Uint8Array(escPosData);
+      
+      // FIX 4: Smaller chunk size for better compatibility
+      const chunkSize = 100;
+
+      for (let i = 0; i < payload.length; i += chunkSize) {
+        const chunk = payload.slice(i, Math.min(i + chunkSize, payload.length));
+        await this.characteristic.writeValue(chunk);
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      }
+
+      // Feed paper
+      const feedCommands = new Uint8Array([0x1b, 0x64, 0x03]);
+      await this.characteristic.writeValue(feedCommands);
+
+      return true;
+    } catch (error) {
+      console.error("Print error:", error);
+      throw error;
     }
-
-    const payload = new Uint8Array(escPosData);
-    const chunkSize = 120;
-
-    for (let i = 0; i < payload.length; i += chunkSize) {
-      const chunk = payload.slice(i, Math.min(i + chunkSize, payload.length));
-      await this.characteristic.writeValue(chunk);
-      await new Promise((resolve) => setTimeout(resolve, 25));
-    }
-    const feedCommands = new Uint8Array([0x1b, 0x64, 0x03]);
-    await this.characteristic.writeValue(feedCommands);
-
-    return true;
   }
 
   disconnect() {
@@ -3138,7 +3166,6 @@ function CreateOrEditOrder() {
     });
   };
 
-  // Add variant to order
   const handleAddVariant = (variant) => {
     const exists = formData.items.find((i) => i.variant_id === variant._id);
     if (exists) return customToast.error("Already added to order");
@@ -3209,7 +3236,6 @@ function CreateOrEditOrder() {
     setFormData((prev) => ({ ...prev, total_amount: total }));
   }, [formData.items]);
 
-  // Bluetooth Printer Functions
   const connectPrinter = async () => {
     setIsConnecting(true);
     try {
@@ -3243,6 +3269,9 @@ function CreateOrEditOrder() {
     }
   };
 
+  // ==========================================
+  // FIXED: printReceipt - Better html2canvas settings
+  // ==========================================
   const printReceipt = async () => {
     const printerService = BluetoothPrinterService.getInstance();
 
@@ -3257,17 +3286,26 @@ function CreateOrEditOrder() {
 
     setIsPrinting(true);
     try {
+      // FIX 5: Better html2canvas settings for thermal printers
       const canvas = await html2canvas(receiptRef.current, {
         width: 384,
-        scale: 2,
+        scale: 3, // Higher scale for better quality
         useCORS: true,
-        backgroundColor: "#ffffff",
+        backgroundColor: "#ffffff", // Force white background
         logging: false,
+        allowTaint: true,
         onclone: (document) => {
           const style = document.createElement("style");
           style.textContent = `
             @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@100;200;300;400;500;600;700;800;900&display=swap');
-            * { font-family: 'Noto Sans Myanmar', 'Pyidaungsu', 'Myanmar Text', sans-serif; }
+            * { 
+              font-family: 'Noto Sans Myanmar', 'Pyidaungsu', 'Myanmar Text', sans-serif;
+              color: #000000 !important;
+              background-color: #ffffff !important;
+            }
+            div, span, p {
+              color: #000000 !important;
+            }
           `;
           document.head.appendChild(style);
         },
@@ -3326,6 +3364,7 @@ function CreateOrEditOrder() {
         return;
       }
     }
+
     setIsLoading(true);
     try {
       const payload = {
@@ -3358,7 +3397,9 @@ function CreateOrEditOrder() {
             ? "အော်ဒါကို ပြင်ဆင်ပြီးပါပြီ။"
             : "အော်ဒါကို သိမ်းဆည်းပြီးပါပြီ။"
         );
+
         await printReceipt();
+
         setFormData({
           name: "",
           phone: "",
@@ -3374,9 +3415,8 @@ function CreateOrEditOrder() {
         });
         setSelectedProduct(null);
         loadProducts();
-        // navigate("/orders");
       } else {
-        console.log(res.data)
+        console.log(res.data);
         customToast.error(
           "သိမ်းဆည်း၍ မရပါ",
           res?.message || "အမှားတစ်ခု ဖြစ်ပေါ်နေပါသည်။"
@@ -3392,6 +3432,9 @@ function CreateOrEditOrder() {
 
   return (
     <main className="flex-1 overflow-y-auto mt-14 md:mt-0 ">
+      {/* ========================================== */}
+      {/* FIXED: Hidden Receipt - Black and White Only */}
+      {/* ========================================== */}
       <div style={{ position: "absolute", left: "-9999px", top: "-9999px" }}>
         <div
           ref={receiptRef}
@@ -3407,8 +3450,35 @@ function CreateOrEditOrder() {
             letterSpacing: "0.3px",
           }}
         >
+          {/* Header */}
           <div
-            style={{ fontWeight: "600", fontSize: "13px", marginBottom: "6px" }}
+            style={{
+              textAlign: "center",
+              fontWeight: "bold",
+              fontSize: "16px",
+              marginBottom: "8px",
+            }}
+          >
+            အော်ဒါပြေစာ
+          </div>
+          <div
+            style={{
+              textAlign: "center",
+              fontSize: "11px",
+              marginBottom: "10px",
+            }}
+          >
+            {new Date().toLocaleString("my-MM")}
+          </div>
+          <div style={{ borderTop: "1px solid #000", margin: "6px 0" }}></div>
+
+          {/* Customer Information */}
+          <div
+            style={{
+              fontWeight: "600",
+              fontSize: "13px",
+              marginBottom: "6px",
+            }}
           >
             ဖောက်သည်အချက်အလက်
           </div>
@@ -3426,7 +3496,7 @@ function CreateOrEditOrder() {
                 marginBottom: "2px",
               }}
             >
-              <span style={{ color: "#555", minWidth: "60px" }}>အမည်</span>
+              <span style={{ minWidth: "60px" }}>အမည်</span>
               <span style={{ fontWeight: "500", textAlign: "right" }}>
                 {formData.name || "N/A"}
               </span>
@@ -3438,7 +3508,7 @@ function CreateOrEditOrder() {
                 marginBottom: "2px",
               }}
             >
-              <span style={{ color: "#555", minWidth: "60px" }}>ဖုန်း</span>
+              <span style={{ minWidth: "60px" }}>ဖုန်း</span>
               <span style={{ fontWeight: "500", textAlign: "right" }}>
                 {formData.phone || "N/A"}
               </span>
@@ -3450,7 +3520,7 @@ function CreateOrEditOrder() {
                 marginBottom: "2px",
               }}
             >
-              <span style={{ color: "#555", minWidth: "60px" }}>မြို့</span>
+              <span style={{ minWidth: "60px" }}>မြို့</span>
               <span style={{ fontWeight: "500", textAlign: "right" }}>
                 {formData.city || "N/A"}
               </span>
@@ -3462,7 +3532,7 @@ function CreateOrEditOrder() {
                 marginBottom: "2px",
               }}
             >
-              <span style={{ color: "#555", minWidth: "60px" }}>လိပ်စာ</span>
+              <span style={{ minWidth: "60px" }}>လိပ်စာ</span>
               <span
                 style={{
                   fontWeight: "500",
@@ -3474,7 +3544,141 @@ function CreateOrEditOrder() {
               </span>
             </div>
           </div>
-          <div style={{ borderTop: "1px dashed #999", margin: "6px 0" }}></div>
+          <div style={{ borderTop: "1px solid #000", margin: "6px 0" }}></div>
+
+          {/* Order Items */}
+          <div
+            style={{
+              fontWeight: "600",
+              fontSize: "13px",
+              marginBottom: "6px",
+            }}
+          >
+            ပစ္စည်းများ
+          </div>
+          {formData.items.map((item, index) => (
+            <div
+              key={index}
+              style={{
+                fontSize: "12px",
+                paddingLeft: "4px",
+                marginBottom: "6px",
+              }}
+            >
+              <div style={{ fontWeight: "500" }}>
+                {index + 1}. {item.name}
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  fontSize: "11px",
+                }}
+              >
+                <span>
+                  {item.size} / {item.color} (x{item.quantity})
+                </span>
+                <span>{(item.price * item.quantity).toLocaleString()} Ks</span>
+              </div>
+            </div>
+          ))}
+          <div style={{ borderTop: "1px solid #000", margin: "6px 0" }}></div>
+
+          {/* Total */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              fontWeight: "bold",
+              fontSize: "16px",
+              padding: "4px 0",
+            }}
+          >
+            <span>စုစုပေါင်း</span>
+            <span>{formData.total_amount.toLocaleString()} Ks</span>
+          </div>
+          <div style={{ borderTop: "1px double #000", margin: "6px 0" }}></div>
+
+          {/* Payment Info */}
+          {formData.payment_method && (
+            <div style={{ fontSize: "11px", marginBottom: "4px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  marginBottom: "2px",
+                }}
+              >
+                <span>ငွေချေနည်း</span>
+                <span style={{ fontWeight: "500" }}>
+                  {formData.payment_method === "cash"
+                    ? "ငွေချေမှု"
+                    : formData.payment_method === "kpay"
+                    ? "KPay"
+                    : formData.payment_method === "wave"
+                    ? "Wave Pay"
+                    : formData.payment_method === "banking"
+                    ? "ဘဏ်လွှဲ"
+                    : formData.payment_method}
+                </span>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  marginBottom: "2px",
+                }}
+              >
+                <span>ငွေပေးချေမှု</span>
+                <span style={{ fontWeight: "500" }}>
+                  {formData.payment_status === "paid" ? "ပေးပြီး" : "ပေးရန်"}
+                </span>
+              </div>
+              {formData.royal_order_number && (
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    marginBottom: "2px",
+                  }}
+                >
+                  <span>Royal နံပါတ်</span>
+                  <span style={{ fontWeight: "500" }}>
+                    {formData.royal_order_number}
+                  </span>
+                </div>
+              )}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  marginBottom: "2px",
+                }}
+              >
+                <span>အခြေအနေ</span>
+                <span style={{ fontWeight: "500" }}>
+                  {formData.status === "pending"
+                    ? "ဆိုင်းငံ့"
+                    : formData.status === "delivered"
+                    ? "ပို့ပြီး"
+                    : formData.status === "cancelled"
+                    ? "ဖျက်သိမ်း"
+                    : formData.status}
+                </span>
+              </div>
+            </div>
+          )}
+
+          <div style={{ borderTop: "1px solid #000", margin: "6px 0" }}></div>
+
+          {/* Footer */}
+          <div style={{ textAlign: "center", fontSize: "13px", marginTop: "8px" }}>
+            <div style={{ fontWeight: "600" }}>ကျေးဇူးတင်ပါသည်!</div>
+            <div style={{ fontSize: "11px" }}>Thank you for your order!</div>
+            <div style={{ fontSize: "10px", marginTop: "2px" }}>
+              နေ့ဦးထွက်ကောင်းပါစေ! 😊
+            </div>
+          </div>
         </div>
       </div>
 
@@ -3519,7 +3723,6 @@ function CreateOrEditOrder() {
             </div>
 
             <div className="flex items-center gap-3">
-              {/* Printer Connection Button */}
               <button
                 onClick={() => setShowPrinterControls(!showPrinterControls)}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs transition-colors shadow-sm ${
@@ -3595,6 +3798,7 @@ function CreateOrEditOrder() {
           )}
         </div>
 
+        {/* Customer Info Section */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 -mt-1">
           <div className="lg:col-span-1 space-y-4">
             <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3 shadow-sm">
