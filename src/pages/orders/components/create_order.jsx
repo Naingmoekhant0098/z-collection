@@ -1639,12 +1639,12 @@ class RecipeGenerator {
     lines.push("\n\n");
 
     // Customer Information - Bilingual
-    lines.push("Customer Information / ဖောက်သည်အချက်အလက်");
+    lines.push("Customer Information");
     lines.push("-".repeat(width));
-    lines.push(`Name / အမည်: ${orderData.name || "N/A"}`);
-    lines.push(`Phone / ဖုန်း: ${orderData.phone || "N/A"}`);
-    lines.push(`City / မြို့: ${orderData.city || "N/A"}`);
-    lines.push(`Address / လိပ်စာ: ${orderData.address || "N/A"}`);
+    lines.push(`Name : ${orderData.name || "N/A"}`);
+    lines.push(`Phone : ${orderData.phone || "N/A"}`);
+    lines.push(`City : ${orderData.city || "N/A"}`);
+    lines.push(`Address : ${orderData.address || "N/A"}`);
     lines.push("");
 
     lines.push("=".repeat(width));
