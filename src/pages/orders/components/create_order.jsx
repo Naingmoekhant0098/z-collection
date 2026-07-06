@@ -1550,80 +1550,118 @@ class BluetoothPrinterService {
   }
 }
 
-// Recipe Generator
+// // Recipe Generator
+// class RecipeGenerator {
+//   static generateReceipt(orderData) {
+//     const lines = [];
+//     const width = 48;
+
+//     lines.push("\n\n");
+//     lines.push("=".repeat(width));
+//     lines.push(this.centerText("ORDER RECEIPT", width));
+//     lines.push("=".repeat(width));
+//     lines.push("");
+//     lines.push(`Date: ${new Date().toLocaleDateString()}`);
+//     lines.push(`Time: ${new Date().toLocaleTimeString()}`);
+//     lines.push("");
+
+//     lines.push("Customer Information");
+//     lines.push("-".repeat(width));
+//     lines.push(`Name: ${orderData.name || "N/A"}`);
+//     lines.push(`Phone: ${orderData.phone || "N/A"}`);
+//     lines.push(`Address: ${orderData.address || "N/A"}`);
+//     if (orderData.city) {
+//       lines.push(`City: ${orderData.city}`);
+//     }
+//     lines.push("");
+
+//     if (orderData.items && orderData.items.length > 0) {
+//       lines.push("Order Items");
+//       lines.push("-".repeat(width));
+//       orderData.items.forEach((item, index) => {
+//         const itemName = `${index + 1}. ${item.name}`;
+//         const variantInfo = `${item.size}/${item.color}`;
+//         const qtyPrice = `${item.quantity}x @ ${item.price}Ks`;
+//         lines.push(itemName);
+//         lines.push(`   ${variantInfo} - ${qtyPrice}`);
+//         lines.push(
+//           `   Total: ${(item.price * item.quantity).toLocaleString()} Ks`
+//         );
+//         lines.push("");
+//       });
+//     }
+
+//     lines.push("=".repeat(width));
+//     const totalText = `TOTAL: ${(
+//       orderData.total_amount || 0
+//     ).toLocaleString()} Ks`;
+//     lines.push(this.centerText(totalText, width));
+//     lines.push("=".repeat(width));
+
+//     if (orderData.payment_method || orderData.payment_status) {
+//       lines.push("");
+//       lines.push("Payment Details");
+//       lines.push("-".repeat(width));
+//       if (orderData.payment_method) {
+//         lines.push(`Method: ${orderData.payment_method}`);
+//       }
+//       if (orderData.payment_status) {
+//         lines.push(`Status: ${orderData.payment_status}`);
+//       }
+//       if (orderData.royal_order_number) {
+//         lines.push(`Royal #: ${orderData.royal_order_number}`);
+//       }
+//       lines.push("");
+//     }
+
+//     lines.push("=".repeat(width));
+//     lines.push(this.centerText("Thank you for your order!", width));
+//     lines.push(this.centerText("Have a great day! 😊", width));
+//     lines.push("\n\n\n\n\n\n\n");
+
+//     return lines.join("\n");
+//   }
+
+//   static centerText(text, width) {
+//     const padding = Math.max(0, width - text.length);
+//     const leftPad = Math.floor(padding / 2);
+//     const rightPad = padding - leftPad;
+//     return " ".repeat(leftPad) + text + " ".repeat(rightPad);
+//   }
+// }
+
+// Recipe Generator - Myanmar Language Support
 class RecipeGenerator {
   static generateReceipt(orderData) {
     const lines = [];
     const width = 48;
 
     lines.push("\n\n");
-    lines.push("=".repeat(width));
-    lines.push(this.centerText("ORDER RECEIPT", width));
-    lines.push("=".repeat(width));
-    lines.push("");
-    lines.push(`Date: ${new Date().toLocaleDateString()}`);
-    lines.push(`Time: ${new Date().toLocaleTimeString()}`);
-    lines.push("");
 
-    lines.push("Customer Information");
+    // Customer Information - Bilingual
+    lines.push("Customer Information / ဖောက်သည်အချက်အလက်");
     lines.push("-".repeat(width));
-    lines.push(`Name: ${orderData.name || "N/A"}`);
-    lines.push(`Phone: ${orderData.phone || "N/A"}`);
-    lines.push(`Address: ${orderData.address || "N/A"}`);
-    if (orderData.city) {
-      lines.push(`City: ${orderData.city}`);
-    }
+    lines.push(`Name / အမည်: ${orderData.name || "N/A"}`);
+    lines.push(`Phone / ဖုန်း: ${orderData.phone || "N/A"}`);
+    lines.push(`City / မြို့: ${orderData.city || "N/A"}`);
+    lines.push(`Address / လိပ်စာ: ${orderData.address || "N/A"}`);
     lines.push("");
 
-    if (orderData.items && orderData.items.length > 0) {
-      lines.push("Order Items");
-      lines.push("-".repeat(width));
-      orderData.items.forEach((item, index) => {
-        const itemName = `${index + 1}. ${item.name}`;
-        const variantInfo = `${item.size}/${item.color}`;
-        const qtyPrice = `${item.quantity}x @ ${item.price}Ks`;
-        lines.push(itemName);
-        lines.push(`   ${variantInfo} - ${qtyPrice}`);
-        lines.push(
-          `   Total: ${(item.price * item.quantity).toLocaleString()} Ks`
-        );
-        lines.push("");
-      });
-    }
-
     lines.push("=".repeat(width));
-    const totalText = `TOTAL: ${(
-      orderData.total_amount || 0
-    ).toLocaleString()} Ks`;
-    lines.push(this.centerText(totalText, width));
-    lines.push("=".repeat(width));
-
-    if (orderData.payment_method || orderData.payment_status) {
-      lines.push("");
-      lines.push("Payment Details");
-      lines.push("-".repeat(width));
-      if (orderData.payment_method) {
-        lines.push(`Method: ${orderData.payment_method}`);
-      }
-      if (orderData.payment_status) {
-        lines.push(`Status: ${orderData.payment_status}`);
-      }
-      if (orderData.royal_order_number) {
-        lines.push(`Royal #: ${orderData.royal_order_number}`);
-      }
-      lines.push("");
-    }
-
-    lines.push("=".repeat(width));
-    lines.push(this.centerText("Thank you for your order!", width));
-    lines.push(this.centerText("Have a great day! 😊", width));
-    lines.push("\n\n\n\n\n\n\n");
-
+    lines.push("\n\n\n\n");
     return lines.join("\n");
   }
 
   static centerText(text, width) {
-    const padding = Math.max(0, width - text.length);
+    // Handle Myanmar text (which may have different width)
+    // For proper centering, we need to consider that Myanmar characters
+    // might take more space. This is a simple approximation.
+    const cleanText = text.replace(/[^\x00-\x7F]/g, "");
+    const asciiLength = cleanText.length;
+    const myanmarChars = text.length - asciiLength;
+    const effectiveLength = text.length + myanmarChars * 0.5; // Approximation
+
+    const padding = Math.max(0, width - effectiveLength);
     const leftPad = Math.floor(padding / 2);
     const rightPad = padding - leftPad;
     return " ".repeat(leftPad) + text + " ".repeat(rightPad);
