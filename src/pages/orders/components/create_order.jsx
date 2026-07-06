@@ -1646,9 +1646,8 @@ class RecipeGenerator {
     lines.push(`City : ${orderData.city || "N/A"}`);
     lines.push(`Address : ${orderData.address || "N/A"}`);
     lines.push("");
-
     lines.push("=".repeat(width));
-    lines.push("\n\n\n\n");
+    lines.push("\n\n\n");
     return lines.join("\n");
   }
 
@@ -2704,4 +2703,3 @@ function CreateOrEditOrder() {
 }
 
 export default CreateOrEditOrder;
- 
