@@ -1316,6 +1316,8 @@
 
 // export default CreateOrEditOrder;
 
+
+
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -1367,6 +1369,10 @@ import { ProductService } from "../../../services/PostService";
 import { OrderService } from "../../../services/OrderService";
 import LoadingOverlay from "../../../components/Loading";
 
+// Import ESC/POS Encoder
+import EscPosEncoder from 'esc-pos-encoder';
+
+// Bluetooth Printer Service with ESC/POS support
 class BluetoothPrinterService {
   static instance = null;
 
@@ -1491,24 +1497,35 @@ class BluetoothPrinterService {
 
   async initializePrinter() {
     try {
-      const initCommands = new Uint8Array([
-        0x1b, 0x40, 0x1b, 0x33, 0x00, 0x1d, 0x21, 0x00, 0x1b, 0x61, 0x00,
-      ]);
+      const encoder = new EscPosEncoder();
+      const initCommands = encoder.initialize().encode();
       await this.characteristic.writeValue(initCommands);
     } catch (error) {
       console.error("Printer initialization error:", error);
     }
   }
 
-  async printReceipt(text) {
+  // Print method using ESC/POS encoder
+  async printReceipt(orderData) {
     if (!this.isConnected || !this.characteristic) {
       throw new Error("Printer not connected");
     }
 
     try {
-      const encoder = new TextEncoder();
-      const data = encoder.encode(text);
+      const encoder = new EscPosEncoder();
 
+      // Initialize printer
+      encoder.initialize();
+
+      // Set encoding for Myanmar (Unicode)
+      encoder.codepage('windows-1252');
+
+      // Build receipt with Myanmar language - Only customer info
+      this.buildReceipt(encoder, orderData);
+
+      const data = encoder.encode();
+
+      // Send in chunks
       const chunkSize = 100;
       for (let i = 0; i < data.length; i += chunkSize) {
         const chunk = data.slice(i, Math.min(i + chunkSize, data.length));
@@ -1516,14 +1533,70 @@ class BluetoothPrinterService {
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
 
-      const feedCommands = new Uint8Array([0x1b, 0x64, 0x03]);
-      await this.characteristic.writeValue(feedCommands);
+      // Additional feed
+      const feedEncoder = new EscPosEncoder();
+      const feedData = feedEncoder.feed(4).encode();
+      await this.characteristic.writeValue(feedData);
 
       return true;
     } catch (error) {
       console.error("Print error:", error);
       throw error;
     }
+  }
+
+  // Build receipt with ONLY customer information in Myanmar
+  buildReceipt(encoder, orderData) {
+    const width = 48;
+
+    // Header
+    encoder
+      .align('center')
+      .line('='.repeat(width))
+      .bold(true)
+      .line('  CUSTOMER RECEIPT  ')
+      .bold(false)
+      .line('='.repeat(width))
+      .line('')
+      .align('left');
+
+    // Date and Time
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('my-MM', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+    const timeStr = now.toLocaleTimeString('my-MM', {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+    
+    encoder
+      .line(`နေ့စွဲ: ${dateStr}`)
+      .line(`အချိန်: ${timeStr}`)
+      .line('');
+
+    // Customer Information - Myanmar (Only these 4 fields)
+    encoder
+      .bold(true)
+      .line('ဖောက်သည်အချက်အလက်')
+      .bold(false)
+      .line('-'.repeat(width))
+      .line(`အမည်: ${orderData.name || 'N/A'}`)
+      .line(`ဖုန်း: ${orderData.phone || 'N/A'}`)
+      .line(`မြို့: ${orderData.city || 'N/A'}`)
+      .line(`လိပ်စာ: ${orderData.address || 'N/A'}`)
+      .line('');
+
+    // Footer
+    encoder
+      .align('center')
+      .line('='.repeat(width))
+      .line('  ကျေးဇူးပါပဲ!  ')
+      .line('  အကောင်းဆုံးနေ့လေးဖြစ်ပါစေ 😊  ')
+      .line('='.repeat(width))
+      .align('left');
   }
 
   disconnect() {
@@ -1547,123 +1620,6 @@ class BluetoothPrinterService {
 
   isPrinterConnected() {
     return this.isConnected;
-  }
-}
-
-// // Recipe Generator
-// class RecipeGenerator {
-//   static generateReceipt(orderData) {
-//     const lines = [];
-//     const width = 48;
-
-//     lines.push("\n\n");
-//     lines.push("=".repeat(width));
-//     lines.push(this.centerText("ORDER RECEIPT", width));
-//     lines.push("=".repeat(width));
-//     lines.push("");
-//     lines.push(`Date: ${new Date().toLocaleDateString()}`);
-//     lines.push(`Time: ${new Date().toLocaleTimeString()}`);
-//     lines.push("");
-
-//     lines.push("Customer Information");
-//     lines.push("-".repeat(width));
-//     lines.push(`Name: ${orderData.name || "N/A"}`);
-//     lines.push(`Phone: ${orderData.phone || "N/A"}`);
-//     lines.push(`Address: ${orderData.address || "N/A"}`);
-//     if (orderData.city) {
-//       lines.push(`City: ${orderData.city}`);
-//     }
-//     lines.push("");
-
-//     if (orderData.items && orderData.items.length > 0) {
-//       lines.push("Order Items");
-//       lines.push("-".repeat(width));
-//       orderData.items.forEach((item, index) => {
-//         const itemName = `${index + 1}. ${item.name}`;
-//         const variantInfo = `${item.size}/${item.color}`;
-//         const qtyPrice = `${item.quantity}x @ ${item.price}Ks`;
-//         lines.push(itemName);
-//         lines.push(`   ${variantInfo} - ${qtyPrice}`);
-//         lines.push(
-//           `   Total: ${(item.price * item.quantity).toLocaleString()} Ks`
-//         );
-//         lines.push("");
-//       });
-//     }
-
-//     lines.push("=".repeat(width));
-//     const totalText = `TOTAL: ${(
-//       orderData.total_amount || 0
-//     ).toLocaleString()} Ks`;
-//     lines.push(this.centerText(totalText, width));
-//     lines.push("=".repeat(width));
-
-//     if (orderData.payment_method || orderData.payment_status) {
-//       lines.push("");
-//       lines.push("Payment Details");
-//       lines.push("-".repeat(width));
-//       if (orderData.payment_method) {
-//         lines.push(`Method: ${orderData.payment_method}`);
-//       }
-//       if (orderData.payment_status) {
-//         lines.push(`Status: ${orderData.payment_status}`);
-//       }
-//       if (orderData.royal_order_number) {
-//         lines.push(`Royal #: ${orderData.royal_order_number}`);
-//       }
-//       lines.push("");
-//     }
-
-//     lines.push("=".repeat(width));
-//     lines.push(this.centerText("Thank you for your order!", width));
-//     lines.push(this.centerText("Have a great day! 😊", width));
-//     lines.push("\n\n\n\n\n\n\n");
-
-//     return lines.join("\n");
-//   }
-
-//   static centerText(text, width) {
-//     const padding = Math.max(0, width - text.length);
-//     const leftPad = Math.floor(padding / 2);
-//     const rightPad = padding - leftPad;
-//     return " ".repeat(leftPad) + text + " ".repeat(rightPad);
-//   }
-// }
-
-// Recipe Generator - Myanmar Language Support
-class RecipeGenerator {
-  static generateReceipt(orderData) {
-    const lines = [];
-    const width = 48;
-
-    lines.push("\n\n");
-
-    // Customer Information - Bilingual
-    lines.push("Customer Information");
-    lines.push("-".repeat(width));
-    lines.push(`Name : ${orderData.name || "N/A"}`);
-    lines.push(`Phone : ${orderData.phone || "N/A"}`);
-    lines.push(`City : ${orderData.city || "N/A"}`);
-    lines.push(`Address : ${orderData.address || "N/A"}`);
-    lines.push("");
-    lines.push("=".repeat(width));
-    lines.push("\n\n\n");
-    return lines.join("\n");
-  }
-
-  static centerText(text, width) {
-    // Handle Myanmar text (which may have different width)
-    // For proper centering, we need to consider that Myanmar characters
-    // might take more space. This is a simple approximation.
-    const cleanText = text.replace(/[^\x00-\x7F]/g, "");
-    const asciiLength = cleanText.length;
-    const myanmarChars = text.length - asciiLength;
-    const effectiveLength = text.length + myanmarChars * 0.5; // Approximation
-
-    const padding = Math.max(0, width - effectiveLength);
-    const leftPad = Math.floor(padding / 2);
-    const rightPad = padding - leftPad;
-    return " ".repeat(leftPad) + text + " ".repeat(rightPad);
   }
 }
 
@@ -1708,7 +1664,6 @@ function CreateOrEditOrder() {
 
   useEffect(() => {
     loadProducts();
-    // Check if printer was already connected
     setPrinterConnected(printer.isPrinterConnected());
   }, []);
 
@@ -1761,7 +1716,6 @@ function CreateOrEditOrder() {
     fetchOrderDetails();
   }, [id, isEditMode]);
 
-  // Helper function to get total quantity of the same product
   const getTotalProductQuantity = (items, productId, excludeIndex = -1) => {
     return items
       .filter((item, index) => {
@@ -1773,9 +1727,8 @@ function CreateOrEditOrder() {
       .reduce((sum, item) => sum + (item.quantity || 0), 0);
   };
 
-  // Get effective price based on total product quantity
   const getEffectivePrice = (item, qty, allItems = [], currentIndex = -1) => {
-    const basePrice = item.original_price || item.price || item.price || 0;
+    const basePrice = item.original_price || item.price || 0;
     const productId = item.product_id;
     const totalQty =
       getTotalProductQuantity(allItems, productId, currentIndex) + (qty || 0);
@@ -1797,7 +1750,6 @@ function CreateOrEditOrder() {
     return basePrice;
   };
 
-  // Recalculate prices for all items of a specific product
   const recalculateProductPrices = (items, productId) => {
     return items.map((item, idx) => {
       if (String(item.product_id) === String(productId)) {
@@ -1811,7 +1763,6 @@ function CreateOrEditOrder() {
     });
   };
 
-  // Update quantity
   const updateQty = (index, delta) => {
     const newItems = [...formData.items];
     const item = newItems[index];
@@ -1839,7 +1790,6 @@ function CreateOrEditOrder() {
     });
   };
 
-  // Add variant to order
   const handleAddVariant = (variant) => {
     const exists = formData.items.find((i) => i.variant_id === variant._id);
     if (exists) return customToast.error("Already added to order");
@@ -1910,7 +1860,6 @@ function CreateOrEditOrder() {
     setFormData((prev) => ({ ...prev, total_amount: total }));
   }, [formData.items]);
 
-  // Bluetooth Printer Functions
   const connectPrinter = async () => {
     setIsConnecting(true);
     try {
@@ -1945,7 +1894,6 @@ function CreateOrEditOrder() {
   };
 
   const printReceipt = async (orderData) => {
-    // Use the singleton instance
     const printerService = BluetoothPrinterService.getInstance();
 
     if (!printerService.isPrinterConnected()) {
@@ -1959,8 +1907,8 @@ function CreateOrEditOrder() {
 
     setIsPrinting(true);
     try {
-      const receiptText = RecipeGenerator.generateReceipt(orderData);
-      await printerService.printReceipt(receiptText);
+      // Use the ESC/POS encoder method
+      await printerService.printReceipt(orderData);
       customToast.success("Success", "Receipt printed successfully!");
       return true;
     } catch (error) {
@@ -1972,7 +1920,6 @@ function CreateOrEditOrder() {
     }
   };
 
-  // Save Order
   const handleSaveOrder = async (e) => {
     e?.preventDefault?.();
 
@@ -2038,9 +1985,13 @@ function CreateOrEditOrder() {
             ? "Order updated successfully!"
             : "Order saved successfully!"
         );
+        
+        // Print receipt with customer information in Myanmar
         await printReceipt({
-          ...formData,
-          total_amount: formData.total_amount,
+          name: formData.name,
+          phone: formData.phone,
+          city: formData.city,
+          address: formData.address
         });
 
         setFormData({
@@ -2058,7 +2009,6 @@ function CreateOrEditOrder() {
         });
         setSelectedProduct(null);
         loadProducts();
-        // navigate("/orders");
       } else {
         customToast.error(
           "Save Failed",
@@ -2074,7 +2024,7 @@ function CreateOrEditOrder() {
   };
 
   return (
-    <main className="flex-1 overflow-y-auto mt-14 md:mt-0 ">
+    <main className="flex-1 overflow-y-auto mt-14 md:mt-0">
       <div className="max-w-auto mx-auto space-y-6">
         <div className="flex flex-col gap-4">
           <Breadcrumb>
@@ -2703,3 +2653,4 @@ function CreateOrEditOrder() {
 }
 
 export default CreateOrEditOrder;
+
