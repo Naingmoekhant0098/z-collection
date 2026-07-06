@@ -3265,7 +3265,7 @@ function CreateOrEditOrder() {
     if (printer) {
       printer.disconnect();
       setPrinterConnected(false);
-      customToast.info("Disconnected", "Printer disconnected");
+      
     }
   };
 
@@ -3276,7 +3276,7 @@ function CreateOrEditOrder() {
     const printerService = BluetoothPrinterService.getInstance();
 
     if (!printerService.isPrinterConnected()) {
-      customToast.info(
+      customToast.error(
         "Connect Printer",
         "Please connect to a Bluetooth printer first."
       );
