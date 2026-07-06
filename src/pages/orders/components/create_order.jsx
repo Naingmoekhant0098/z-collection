@@ -1316,7 +1316,6 @@
 
 // export default CreateOrEditOrder;
 
-
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -1924,7 +1923,7 @@ function CreateOrEditOrder() {
     } catch (error) {
       console.error("Printer connection error:", error);
       if (!error.message?.includes("cancelled")) {
-        customToast.error("Connection Failed", error.message);
+        console.log("Connection Failed", error.message);
       }
     } finally {
       setIsConnecting(false);
@@ -1943,10 +1942,10 @@ function CreateOrEditOrder() {
     const printerService = BluetoothPrinterService.getInstance();
 
     if (!printerService.isPrinterConnected()) {
-      customToast.info(
-        "Connect Printer",
-        "Please connect to a Bluetooth printer first."
-      );
+      // customToast.info(
+      //   "Connect Printer",
+      //   "Please connect to a Bluetooth printer first."
+      // );
       setShowPrinterControls(true);
       return false;
     }
@@ -1955,11 +1954,11 @@ function CreateOrEditOrder() {
     try {
       const receiptText = RecipeGenerator.generateReceipt(orderData);
       await printerService.printReceipt(receiptText);
-      customToast.success("Success", "Receipt printed successfully!");
+      // customToast.success("Success", "Receipt printed successfully!");
       return true;
     } catch (error) {
       console.error("Print error:", error);
-      customToast.error("Print Failed", error.message);
+      // customToast.error("Print Failed", error.message);
       return false;
     } finally {
       setIsPrinting(false);
@@ -2036,21 +2035,21 @@ function CreateOrEditOrder() {
           total_amount: formData.total_amount,
         });
 
-       if(!isEditMode){
-        setFormData({
-          name: "",
-          phone: "",
-          address: "",
-          city: "",
-          items: [],
-          total_amount: 0,
-          payment_method: "cash",
-          payment_status: "unpaid",
-          platform: "tiktok",
-          royal_order_number: "",
-          status: "pending",
-        });
-       }
+        if (!isEditMode) {
+          setFormData({
+            name: "",
+            phone: "",
+            address: "",
+            city: "",
+            items: [],
+            total_amount: 0,
+            payment_method: "cash",
+            payment_status: "unpaid",
+            platform: "tiktok",
+            royal_order_number: "",
+            status: "pending",
+          });
+        }
         setSelectedProduct(null);
         loadProducts();
         // navigate("/orders");
