@@ -32,6 +32,7 @@
     "dom-to-image-more": "^3.7.2",
     "esc-pos-encoder": "^3.0.0",
     "html2canvas": "^1.4.1",
+    "iconv-lite": "^0.7.3",
     "js-cookie": "^3.0.5",
     "jspdf": "^4.2.1",
     "lottie-react": "^2.4.1",

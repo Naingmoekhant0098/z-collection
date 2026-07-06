@@ -1316,6 +1316,7 @@
 
 // export default CreateOrEditOrder;
 
+// src/pages/orders/CreateOrEditOrder.js
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -1329,6 +1330,9 @@ import {
   Plus,
   Bluetooth,
   X,
+  Smartphone,
+  Monitor,
+  Printer,
 } from "lucide-react";
 
 import { cn } from "../../../lib/utils";
@@ -1366,306 +1370,8 @@ import customToast from "../../../components/customToast";
 import { ProductService } from "../../../services/PostService";
 import { OrderService } from "../../../services/OrderService";
 import LoadingOverlay from "../../../components/Loading";
-
-class BluetoothPrinterService {
-  static instance = null;
-
-  constructor() {
-    if (BluetoothPrinterService.instance) {
-      return BluetoothPrinterService.instance;
-    }
-
-    this.device = null;
-    this.server = null;
-    this.characteristic = null;
-    this.isConnected = false;
-    this.deviceName = null;
-
-    BluetoothPrinterService.instance = this;
-  }
-
-  static getInstance() {
-    if (!BluetoothPrinterService.instance) {
-      BluetoothPrinterService.instance = new BluetoothPrinterService();
-    }
-    return BluetoothPrinterService.instance;
-  }
-
-  async requestDevice() {
-    try {
-      if (!navigator.bluetooth) {
-        throw new Error("Web Bluetooth is not supported in this browser");
-      }
-
-      const device = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: [
-          "000018f0-0000-1000-8000-00805f9b34fb",
-          "000018f1-0000-1000-8000-00805f9b34fb",
-        ],
-      });
-
-      return device;
-    } catch (error) {
-      console.error("Request device error:", error);
-      throw error;
-    }
-  }
-
-  async connectToDevice(device) {
-    try {
-      if (!device) {
-        throw new Error("No device selected");
-      }
-
-      this.device = device;
-      this.deviceName = device.name || "Printer";
-
-      if (device.gatt && device.gatt.connected) {
-        this.isConnected = true;
-        return true;
-      }
-
-      this.server = await this.device.gatt.connect();
-
-      let service = null;
-      try {
-        service = await this.server.getPrimaryService(
-          "000018f0-0000-1000-8000-00805f9b34fb"
-        );
-      } catch (e) {
-        const services = await this.server.getPrimaryServices();
-        for (const s of services) {
-          const characteristics = await s.getCharacteristics();
-          for (const c of characteristics) {
-            if (c.properties.write || c.properties.writeWithoutResponse) {
-              service = s;
-              break;
-            }
-          }
-          if (service) break;
-        }
-      }
-
-      if (!service) {
-        throw new Error("No printer service found");
-      }
-
-      let char = null;
-      try {
-        char = await service.getCharacteristic(
-          "00002af1-0000-1000-8000-00805f9b34fb"
-        );
-      } catch (e) {
-        try {
-          char = await service.getCharacteristic(
-            "00002af0-0000-1000-8000-00805f9b34fb"
-          );
-        } catch (e2) {
-          const characteristics = await service.getCharacteristics();
-          for (const c of characteristics) {
-            if (c.properties.write || c.properties.writeWithoutResponse) {
-              char = c;
-              break;
-            }
-          }
-        }
-      }
-
-      if (!char) {
-        throw new Error("No writable characteristic found");
-      }
-
-      this.characteristic = char;
-      this.isConnected = true;
-
-      await this.initializePrinter();
-
-      return true;
-    } catch (error) {
-      console.error("Connection error:", error);
-      this.isConnected = false;
-      throw error;
-    }
-  }
-
-  async initializePrinter() {
-    try {
-      const initCommands = new Uint8Array([
-        0x1b, 0x40, 0x1b, 0x33, 0x00, 0x1d, 0x21, 0x00, 0x1b, 0x61, 0x00,
-      ]);
-      await this.characteristic.writeValue(initCommands);
-    } catch (error) {
-      console.error("Printer initialization error:", error);
-    }
-  }
-
-  async printReceipt(text) {
-    if (!this.isConnected || !this.characteristic) {
-      throw new Error("Printer not connected");
-    }
-
-    try {
-      const encoder = new TextEncoder();
-      const data = encoder.encode(text);
-
-      const chunkSize = 100;
-      for (let i = 0; i < data.length; i += chunkSize) {
-        const chunk = data.slice(i, Math.min(i + chunkSize, data.length));
-        await this.characteristic.writeValue(chunk);
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
-
-      const feedCommands = new Uint8Array([0x1b, 0x64, 0x03]);
-      await this.characteristic.writeValue(feedCommands);
-
-      return true;
-    } catch (error) {
-      console.error("Print error:", error);
-      throw error;
-    }
-  }
-
-  disconnect() {
-    if (this.device && this.device.gatt) {
-      try {
-        this.device.gatt.disconnect();
-      } catch (e) {
-        console.error("Disconnect error:", e);
-      }
-    }
-    this.isConnected = false;
-    this.device = null;
-    this.server = null;
-    this.characteristic = null;
-    this.deviceName = null;
-  }
-
-  getDeviceName() {
-    return this.deviceName;
-  }
-
-  isPrinterConnected() {
-    return this.isConnected;
-  }
-}
-
-// // Recipe Generator
-// class RecipeGenerator {
-//   static generateReceipt(orderData) {
-//     const lines = [];
-//     const width = 48;
-
-//     lines.push("\n\n");
-//     lines.push("=".repeat(width));
-//     lines.push(this.centerText("ORDER RECEIPT", width));
-//     lines.push("=".repeat(width));
-//     lines.push("");
-//     lines.push(`Date: ${new Date().toLocaleDateString()}`);
-//     lines.push(`Time: ${new Date().toLocaleTimeString()}`);
-//     lines.push("");
-
-//     lines.push("Customer Information");
-//     lines.push("-".repeat(width));
-//     lines.push(`Name: ${orderData.name || "N/A"}`);
-//     lines.push(`Phone: ${orderData.phone || "N/A"}`);
-//     lines.push(`Address: ${orderData.address || "N/A"}`);
-//     if (orderData.city) {
-//       lines.push(`City: ${orderData.city}`);
-//     }
-//     lines.push("");
-
-//     if (orderData.items && orderData.items.length > 0) {
-//       lines.push("Order Items");
-//       lines.push("-".repeat(width));
-//       orderData.items.forEach((item, index) => {
-//         const itemName = `${index + 1}. ${item.name}`;
-//         const variantInfo = `${item.size}/${item.color}`;
-//         const qtyPrice = `${item.quantity}x @ ${item.price}Ks`;
-//         lines.push(itemName);
-//         lines.push(`   ${variantInfo} - ${qtyPrice}`);
-//         lines.push(
-//           `   Total: ${(item.price * item.quantity).toLocaleString()} Ks`
-//         );
-//         lines.push("");
-//       });
-//     }
-
-//     lines.push("=".repeat(width));
-//     const totalText = `TOTAL: ${(
-//       orderData.total_amount || 0
-//     ).toLocaleString()} Ks`;
-//     lines.push(this.centerText(totalText, width));
-//     lines.push("=".repeat(width));
-
-//     if (orderData.payment_method || orderData.payment_status) {
-//       lines.push("");
-//       lines.push("Payment Details");
-//       lines.push("-".repeat(width));
-//       if (orderData.payment_method) {
-//         lines.push(`Method: ${orderData.payment_method}`);
-//       }
-//       if (orderData.payment_status) {
-//         lines.push(`Status: ${orderData.payment_status}`);
-//       }
-//       if (orderData.royal_order_number) {
-//         lines.push(`Royal #: ${orderData.royal_order_number}`);
-//       }
-//       lines.push("");
-//     }
-
-//     lines.push("=".repeat(width));
-//     lines.push(this.centerText("Thank you for your order!", width));
-//     lines.push(this.centerText("Have a great day! 😊", width));
-//     lines.push("\n\n\n\n\n\n\n");
-
-//     return lines.join("\n");
-//   }
-
-//   static centerText(text, width) {
-//     const padding = Math.max(0, width - text.length);
-//     const leftPad = Math.floor(padding / 2);
-//     const rightPad = padding - leftPad;
-//     return " ".repeat(leftPad) + text + " ".repeat(rightPad);
-//   }
-// }
-
-// Recipe Generator - Myanmar Language Support
-class RecipeGenerator {
-  static generateReceipt(orderData) {
-    const lines = [];
-    const width = 48;
-
-    lines.push("\n\n");
-
-    // Customer Information - Bilingual
-    lines.push("Customer Information");
-    lines.push("-".repeat(width));
-    lines.push(`Name : ${orderData.name || "N/A"}`);
-    lines.push(`Phone : ${orderData.phone || "N/A"}`);
-    lines.push(`City : ${orderData.city || "N/A"}`);
-    lines.push(`Address : ${orderData.address || "N/A"}`);
-    lines.push("");
-    lines.push("=".repeat(width));
-    lines.push("\n\n\n");
-    return lines.join("\n");
-  }
-
-  static centerText(text, width) {
-    // Handle Myanmar text (which may have different width)
-    // For proper centering, we need to consider that Myanmar characters
-    // might take more space. This is a simple approximation.
-    const cleanText = text.replace(/[^\x00-\x7F]/g, "");
-    const asciiLength = cleanText.length;
-    const myanmarChars = text.length - asciiLength;
-    const effectiveLength = text.length + myanmarChars * 0.5; // Approximation
-
-    const padding = Math.max(0, width - effectiveLength);
-    const leftPad = Math.floor(padding / 2);
-    const rightPad = padding - leftPad;
-    return " ".repeat(leftPad) + text + " ".repeat(rightPad);
-  }
-}
+import BluetoothPrinterService from "../../../utils/BluetoothPrinterService";
+import RecipeGenerator from "../../../utils/RecipeGenerator";
 
 function CreateOrEditOrder() {
   const navigate = useNavigate();
@@ -1678,7 +1384,7 @@ function CreateOrEditOrder() {
   const [isLoading, setIsLoading] = useState(false);
   const [isFetchingOrder, setIsFetchingOrder] = useState(false);
 
-  // Bluetooth state - using singleton
+  // Bluetooth state
   const [printer] = useState(() => BluetoothPrinterService.getInstance());
   const [isPrinting, setIsPrinting] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
@@ -1686,6 +1392,10 @@ function CreateOrEditOrder() {
   const [printerConnected, setPrinterConnected] = useState(
     printer.isPrinterConnected()
   );
+  const [receiptType, setReceiptType] = useState("myanmar");
+  const [isMobile, setIsMobile] = useState(false);
+  const [bluetoothSupported, setBluetoothSupported] = useState(true);
+  const [isTestPrinting, setIsTestPrinting] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -1708,7 +1418,8 @@ function CreateOrEditOrder() {
 
   useEffect(() => {
     loadProducts();
-    // Check if printer was already connected
+    setIsMobile(printer.isMobileDevice());
+    setBluetoothSupported(printer.isSupported());
     setPrinterConnected(printer.isPrinterConnected());
   }, []);
 
@@ -1745,6 +1456,7 @@ function CreateOrEditOrder() {
             payment_status: order?.payment_status || "unpaid",
             status: order?.status || "pending",
             royal_order_number: order?.royal_order_number || "",
+            platform: order?.platform || "tiktok",
             items: items,
           });
         } else {
@@ -1761,6 +1473,7 @@ function CreateOrEditOrder() {
     fetchOrderDetails();
   }, [id, isEditMode]);
 
+  // Helper function to get total quantity of the same product
   const getTotalProductQuantity = (items, productId, excludeIndex = -1) => {
     return items
       .filter((item, index) => {
@@ -1772,6 +1485,7 @@ function CreateOrEditOrder() {
       .reduce((sum, item) => sum + (item.quantity || 0), 0);
   };
 
+  // Get effective price based on total product quantity
   const getEffectivePrice = (item, qty, allItems = [], currentIndex = -1) => {
     const basePrice = item.original_price || item.price || item.price || 0;
     const productId = item.product_id;
@@ -1795,6 +1509,7 @@ function CreateOrEditOrder() {
     return basePrice;
   };
 
+  // Recalculate prices for all items of a specific product
   const recalculateProductPrices = (items, productId) => {
     return items.map((item, idx) => {
       if (String(item.product_id) === String(productId)) {
@@ -1808,6 +1523,7 @@ function CreateOrEditOrder() {
     });
   };
 
+  // Update quantity
   const updateQty = (index, delta) => {
     const newItems = [...formData.items];
     const item = newItems[index];
@@ -1835,6 +1551,7 @@ function CreateOrEditOrder() {
     });
   };
 
+  // Add variant to order
   const handleAddVariant = (variant) => {
     const exists = formData.items.find((i) => i.variant_id === variant._id);
     if (exists) return customToast.error("Already added to order");
@@ -1905,25 +1622,34 @@ function CreateOrEditOrder() {
     setFormData((prev) => ({ ...prev, total_amount: total }));
   }, [formData.items]);
 
+  // Bluetooth Printer Functions
   const connectPrinter = async () => {
+    if (!bluetoothSupported) {
+      customToast.error(
+        "Not Supported",
+        "Web Bluetooth is not supported. Please use Chrome, Edge, or Opera."
+      );
+      return;
+    }
+
     setIsConnecting(true);
     try {
       const printerService = BluetoothPrinterService.getInstance();
-      const device = await printerService.requestDevice();
+      await printerService.connectToDevice();
+      setPrinterConnected(true);
 
-      if (device) {
-        await printerService.connectToDevice(device);
-        setPrinterConnected(true);
-        customToast.success(
-          "Connected",
-          `Connected to ${device.name || "Printer"}`
-        );
-        setShowPrinterControls(false);
-      }
+      const deviceName = printerService.getDeviceName();
+      console.log("Connected", `Connected to ${deviceName || "Printer"}`);
+      setShowPrinterControls(false);
     } catch (error) {
       console.error("Printer connection error:", error);
-      if (!error.message?.includes("cancelled")) {
-        console.log("Connection Failed", error.message);
+      if (error.message.includes("cancelled")) {
+        console.log("Cancelled", "Printer selection cancelled");
+      } else {
+        console.log(
+          "Connection Failed",
+          error.message || "Unable to connect to printer"
+        );
       }
     } finally {
       setIsConnecting(false);
@@ -1934,7 +1660,26 @@ function CreateOrEditOrder() {
     if (printer) {
       printer.disconnect();
       setPrinterConnected(false);
-      customToast.info("Disconnected", "Printer disconnected");
+      console.log("Disconnected", "Printer disconnected");
+    }
+  };
+
+  const testPrint = async () => {
+    if (!printer.isPrinterConnected()) {
+      console.log("Connect Printer", "Please connect to a printer first.");
+      setShowPrinterControls(true);
+      return;
+    }
+
+    setIsTestPrinting(true);
+    try {
+      await printer.testPrint();
+      // customToast.success("Success", "Test print sent successfully!");
+    } catch (error) {
+      console.error("Test print error:", error);
+      customToast.error("Test Failed", error.message);
+    } finally {
+      setIsTestPrinting(false);
     }
   };
 
@@ -1942,29 +1687,33 @@ function CreateOrEditOrder() {
     const printerService = BluetoothPrinterService.getInstance();
 
     if (!printerService.isPrinterConnected()) {
-      // customToast.info(
-      //   "Connect Printer",
-      //   "Please connect to a Bluetooth printer first."
-      // );
+      console.log("Connect Printer", "Please connect to a printer first.");
       setShowPrinterControls(true);
       return false;
     }
 
     setIsPrinting(true);
     try {
-      const receiptText = RecipeGenerator.generateReceipt(orderData);
-      await printerService.printReceipt(receiptText);
-      // customToast.success("Success", "Receipt printed successfully!");
+      let receiptText;
+      if (receiptType === "myanmar") {
+        receiptText = RecipeGenerator.generateMyanmarReceipt(orderData);
+      } else {
+        receiptText = RecipeGenerator.generateReceipt(orderData);
+      }
+
+      await printerService.printMyanmarText(receiptText);
+      customToast.success("Success", "Receipt printed successfully!");
       return true;
     } catch (error) {
       console.error("Print error:", error);
-      // customToast.error("Print Failed", error.message);
+      console.log("Print Failed", error.message);
       return false;
     } finally {
       setIsPrinting(false);
     }
   };
 
+  // Save Order
   const handleSaveOrder = async (e) => {
     e?.preventDefault?.();
 
@@ -2030,6 +1779,8 @@ function CreateOrEditOrder() {
             ? "Order updated successfully!"
             : "Order saved successfully!"
         );
+
+        // Print receipt with order data
         await printReceipt({
           ...formData,
           total_amount: formData.total_amount,
@@ -2068,7 +1819,7 @@ function CreateOrEditOrder() {
   };
 
   return (
-    <main className="flex-1 overflow-y-auto mt-14 md:mt-0 ">
+    <main className="flex-1 overflow-y-auto mt-14 md:mt-0">
       <div className="max-w-auto mx-auto space-y-6">
         <div className="flex flex-col gap-4">
           <Breadcrumb>
@@ -2098,7 +1849,7 @@ function CreateOrEditOrder() {
             <LoadingOverlay message="Fetching Order Details..." />
           )}
 
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-3">
             <div
               onClick={() => navigate(-1)}
               className="p-2 bg-white rounded-lg border border-slate-200 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer shrink-0 mt-0.5 shadow-xs"
@@ -2106,7 +1857,31 @@ function CreateOrEditOrder() {
               <ArrowLeft className="w-4 h-4" />
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              {/* Device Info Badge */}
+              <div className="flex items-center gap-1 px-2 py-1 bg-slate-100 rounded-lg text-[10px] text-slate-600">
+                {isMobile ? (
+                  <>
+                    <Smartphone className="w-3 h-3" />
+                    <span>Mobile</span>
+                  </>
+                ) : (
+                  <>
+                    <Monitor className="w-3 h-3" />
+                    <span>Desktop</span>
+                  </>
+                )}
+              </div>
+
+              {/* <select
+                value={receiptType}
+                onChange={(e) => setReceiptType(e.target.value)}
+                className="px-3 py-2.5 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-pink-100"
+              >
+                <option value="bilingual">🇲🇲 နှစ်ဘာသာ / Bilingual</option>
+                <option value="myanmar">🇲🇲 မြန်မာလို / Myanmar Only</option>
+              </select> */}
+
               {/* Printer Connection Button */}
               <button
                 onClick={() => setShowPrinterControls(!showPrinterControls)}
@@ -2142,49 +1917,84 @@ function CreateOrEditOrder() {
           {/* Printer Controls Dropdown */}
           {showPrinterControls && (
             <div className="p-4 rounded-xl border border-slate-200 bg-white shadow-sm">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`w-2.5 h-2.5 rounded-full ${
-                      printerConnected ? "bg-green-500" : "bg-red-500"
-                    }`}
-                  />
-                  <span className="text-sm font-medium">
-                    Printer Status:{" "}
-                    {printerConnected ? "Connected" : "Disconnected"}
-                  </span>
-                  {printer?.getDeviceName() && (
-                    <span className="text-sm text-slate-600">
-                      • {printer.getDeviceName()}
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center justify-between flex-wrap gap-3">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`w-2.5 h-2.5 rounded-full ${
+                        printerConnected ? "bg-green-500" : "bg-red-500"
+                      }`}
+                    />
+                    <span className="text-sm font-medium">
+                      Printer Status:{" "}
+                      {printerConnected ? "Connected" : "Disconnected"}
                     </span>
-                  )}
+                    {printer?.getDeviceName() && (
+                      <span className="text-sm text-slate-600">
+                        • {printer.getDeviceName()}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {!printerConnected ? (
+                      <button
+                        onClick={connectPrinter}
+                        disabled={isConnecting || !bluetoothSupported}
+                        className="flex items-center gap-2 text-sm bg-main text-white px-4 py-2 rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50"
+                      >
+                        {isConnecting ? "Connecting..." : "Connect Printer"}
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          onClick={testPrint}
+                          disabled={isTestPrinting}
+                          className="flex items-center gap-2 text-sm bg-blue-100 hover:bg-blue-200 text-blue-600 px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
+                        >
+                          <Printer className="w-4 h-4" />
+                          {isTestPrinting ? "Testing..." : "Test Print"}
+                        </button>
+                        <button
+                          onClick={disconnectPrinter}
+                          className="flex items-center gap-2 text-sm bg-red-100 hover:bg-red-200 text-red-600 px-4 py-2 rounded-lg transition-colors"
+                        >
+                          <X className="w-4 h-4" />
+                          Disconnect
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  {!printerConnected ? (
-                    <button
-                      onClick={connectPrinter}
-                      disabled={isConnecting}
-                      className="flex items-center gap-2 text-sm bg-main text-white px-4 py-2 rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50"
-                    >
-                      {isConnecting ? "Connecting..." : "Connect Printer"}
-                    </button>
-                  ) : (
-                    <button
-                      onClick={disconnectPrinter}
-                      className="flex items-center gap-2 text-sm bg-red-100 hover:bg-red-200 text-red-600 px-4 py-2 rounded-lg transition-colors"
-                    >
-                      <X className="w-4 h-4" />
-                      Disconnect
-                    </button>
-                  )}
-                </div>
+
+                {!bluetoothSupported && (
+                  <div className="mt-2 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-xs text-yellow-700">
+                    ⚠️ Web Bluetooth is not supported in this browser. Please
+                    use Chrome, Edge, or Opera on desktop or Android.
+                  </div>
+                )}
+
+                {bluetoothSupported && !printerConnected && (
+                  <div className="mt-2 p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-700">
+                    💡 Click "Connect Printer" to select a Bluetooth printer.
+                    Make sure your printer is in pairing mode.
+                  </div>
+                )}
+
+                {printerConnected && (
+                  <div className="mt-2 p-3 bg-green-50 border border-green-200 rounded-lg text-xs text-green-700">
+                    ✅ Printer is ready! You can now print receipts or test
+                    print.
+                  </div>
+                )}
               </div>
             </div>
           )}
         </div>
 
+        {/* Rest of your component - Keep the same JSX */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 -mt-1">
           <div className="lg:col-span-1 space-y-4">
+            {/* Customer Info */}
             <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3 shadow-sm">
               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
                 Customer Info
@@ -2249,6 +2059,7 @@ function CreateOrEditOrder() {
               </div>
             </div>
 
+            {/* Select Product */}
             <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3 shadow-sm">
               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
                 Select Product
@@ -2310,7 +2121,9 @@ function CreateOrEditOrder() {
             </div>
           </div>
 
+          {/* Right Column */}
           <div className="lg:col-span-2 space-y-4">
+            {/* Variants */}
             {selectedProduct && (
               <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3 shadow-sm animate-in fade-in slide-in-from-top-1">
                 <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
@@ -2369,6 +2182,7 @@ function CreateOrEditOrder() {
               </div>
             )}
 
+            {/* Order Items */}
             <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-4 shadow-sm">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <div className="flex items-center gap-2">
@@ -2468,6 +2282,7 @@ function CreateOrEditOrder() {
               </div>
             </div>
 
+            {/* Payment Info */}
             <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3 shadow-sm">
               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
                 Payment Info
@@ -2607,6 +2422,7 @@ function CreateOrEditOrder() {
               </div>
             </div>
 
+            {/* Order Summary */}
             <div className="p-4 rounded-xl border border-slate-200 bg-white shadow-sm">
               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 mb-3">
                 Order Summary
