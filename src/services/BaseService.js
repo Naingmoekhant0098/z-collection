@@ -11,11 +11,11 @@ export const useBaseService = (type) => {
         message: res.data?.message || "Success",
       };
     } catch (err) {
-      console.error(err.response || err.request || err.message);
+       
       return {
         status: false,
         statusCode: err.response?.status || 500,
-        message: err?.response?.data?.message || err.message || errorMsg,
+        message: err?.response?.data?.error || err.message || errorMsg,
       };
     }
   };
