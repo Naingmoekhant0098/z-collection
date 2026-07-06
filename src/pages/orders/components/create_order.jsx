@@ -47,6 +47,7 @@ import customToast from "../../../components/customToast";
 import { ProductService } from "../../../services/PostService";
 import { OrderService } from "../../../services/OrderService";
 import LoadingOverlay from "../../../components/Loading";
+import { printShippingLabel } from "../../../utils/printetr";
 
 function CreateOrEditOrder() {
   const navigate = useNavigate();
@@ -254,13 +255,11 @@ function CreateOrEditOrder() {
       max_stock: maxStock,
     };
 
-    // Add the new item to the list
+
     const newItems = [...formData.items, newItem];
 
-    // Get the product ID
     const productId = selectedProduct._id;
 
-    // Recalculate prices for ALL items of the same product
     const updatedItems = recalculateProductPrices(newItems, productId);
 
     setFormData((prev) => ({
@@ -271,42 +270,33 @@ function CreateOrEditOrder() {
     customToast.success("Added to list");
   };
 
-  // Remove item from order - FIXED
   const removeItem = (index) => {
     const itemToRemove = formData.items[index];
     const productId = itemToRemove.product_id;
-    
-    // Remove the item
     const newItems = formData.items.filter((_, i) => i !== index);
-    
-    // Check if there are any remaining items of this product
     const hasRemainingItems = newItems.some(item => 
       String(item.product_id) === String(productId)
     );
-    
     if (hasRemainingItems) {
-      // Recalculate prices for remaining items of the same product
       const updatedItems = recalculateProductPrices(newItems, productId);
       setFormData({
         ...formData,
         items: updatedItems,
       });
     } else {
-      // No remaining items of this product, just update the state
       setFormData({
         ...formData,
         items: newItems,
       });
     }
   };
+ 
 
-  // Calculate total amount
   const totalAmount = formData.items.reduce((sum, i, idx) => {
     const price = i.price || getEffectivePrice(i, i.quantity, formData.items, idx);
     return sum + price * i.quantity;
   }, 0);
 
-  // Update total amount when items change
   useEffect(() => {
     const total = formData.items.reduce((sum, i, idx) => {
       const price = i.price || getEffectivePrice(i, i.quantity, formData.items, idx);
@@ -315,95 +305,121 @@ function CreateOrEditOrder() {
     setFormData((prev) => ({ ...prev, total_amount: total }));
   }, [formData.items]);
 
-  // Save order
-  const handleSaveOrder = async (e) => {
-    e?.preventDefault?.();
 
-    if (
-      !formData?.name ||
-      !formData?.phone ||
-      !formData?.address ||
-      !formData?.city
-    ) {
-      customToast.error(
-        "Missing Customer Info",
-        "Please fill all customer details."
-      );
-      return;
-    }
-
-    if (!formData.items || formData.items.length === 0) {
-      customToast.error("No Items", "Please add at least one product.");
-      return;
-    }
-    for (const item of formData.items) {
-      if (item.quantity > item.max_stock) {
-        customToast.error(
-          "Invalid Order Quantity",
-          `${item.name} (${item.size}/${item.color}) exceeds available stock.`
-        );
-        return;
-      }
-    }
-    setIsLoading(true);
+  const handleSaveOrder = async(e)=>{
     try {
-      const payload = {
-        customer: {
-          name: formData?.name,
-          phone: formData?.phone,
-        },
-        address: formData?.address,
-        city: formData?.city,
-        items: formData.items,
-        total_amount: formData.total_amount,
-        payment_method: formData.payment_method,
-        status: formData.status || "pending",
-        payment_status: formData.payment_status || "unpaid",
-        royal_order_number: formData?.royal_order_number,
-      };
-
-      let res;
-      if (isEditMode) {
-        res = await OrderService().updateById(id, payload);
-      } else {
-        res = await OrderService().createTwo(payload);
-      }
-
-      if (res?.data?.success) {
-        customToast.success(
-          "Success",
-          isEditMode
-            ? "Order updated successfully!"
-            : "Order saved successfully!"
-        );
-
-        setFormData({
-          name: "",
-          phone: "",
-          address: "",
-          city: "",
-          items: [],
-          total_amount: 0,
-          payment_method: "",
-          status: "",
-          payment_status: "",
-          royal_order_number: "",
-        });
-        setSelectedProduct(null);
-        navigate("/orders");
-      } else {
-        customToast.error(
-          "Save Failed",
-          res?.message || "Error processing your request."
-        );
-      }
-    } catch (error) {
-      console.error("Order Action Submission Error:", error);
-      customToast.error("Server Error", "Something went wrong.");
-    } finally {
-      setIsLoading(false);
+      await printShippingLabel(formData);
+    } catch (err) {
+      console.error("Print failed:", err);
     }
-  };
+    
+  }
+
+  // const handleSaveOrder = async (e) => {
+  //   e?.preventDefault?.();
+
+  //   if (
+  //     !formData?.name ||
+  //     !formData?.phone ||
+  //     !formData?.address ||
+  //     !formData?.city
+  //   ) {
+  //     customToast.error(
+  //       "Missing Customer Info",
+  //       "Please fill all customer details."
+  //     );
+  //     return;
+  //   }
+
+  //   if (!formData.items || formData.items.length === 0) {
+  //     customToast.error("No Items", "Please add at least one product.");
+  //     return;
+  //   }
+  //   for (const item of formData.items) {
+  //     if (item.quantity > item.max_stock) {
+  //       customToast.error(
+  //         "Invalid Order Quantity",
+  //         `${item.name} (${item.size}/${item.color}) exceeds available stock.`
+  //       );
+  //       return;
+  //     }
+  //   }
+  //   setIsLoading(true);
+  //   try {
+  //     const payload = {
+  //       customer: {
+  //         name: formData?.name,
+  //         phone: formData?.phone,
+  //       },
+  //       address: formData?.address,
+  //       city: formData?.city,
+  //       items: formData.items,
+  //       total_amount: formData.total_amount,
+  //       payment_method: formData.payment_method,
+  //       status: formData.status || "pending",
+  //       payment_status: formData.payment_status || "unpaid",
+  //       royal_order_number: formData?.royal_order_number,
+  //     };
+
+  //     let res;
+  //     if (isEditMode) {
+  //       res = await OrderService().updateById(id, payload);
+  //     } else {
+
+  //       try {
+  //         await printShippingLabel({
+  //           name: formData.name,
+  //           phone: formData.phone,
+  //           address: formData.address,
+  //         });
+  //       } catch (err) {
+  //         console.error("Print failed:", err);
+  //       }
+        
+
+  //       res = await OrderService().createTwo(payload);
+         
+         
+      
+  //     }
+
+  //     if (res?.data?.success) {
+
+        
+  //       customToast.success(
+  //         "Success",
+  //         isEditMode
+  //           ? "Order updated successfully!"
+  //           : "Order saved successfully!"
+  //       );
+
+  //       setFormData({
+  //         name: "",
+  //         phone: "",
+  //         address: "",
+  //         city: "",
+  //         items: [],
+  //         total_amount: 0,
+  //         payment_method: "",
+  //         status: "",
+  //         payment_status: "",
+  //         royal_order_number: "",
+  //       });
+  //       setSelectedProduct(null);
+  //       navigate("/orders");
+  //     } else {
+  //       customToast.error(
+  //         "Save Failed",
+  //         res?.message || "Error processing your request."
+  //       );
+  //     }
+  //   } catch (error) {
+  //     console.error("Order Action Submission Error:", error);
+  //     customToast.error("Server Error", "Something went wrong.");
+  //   } finally {
+  //     setIsLoading(false);
+  //   }
+  // };
 
   return (
     <main className="flex-1 overflow-y-auto mt-14 md:mt-0 ">
