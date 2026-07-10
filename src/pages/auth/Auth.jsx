@@ -59,7 +59,13 @@ export function AdminLogin() {
             JSON.stringify(response?.data?.data?.student)
           );
           setIsLoading(false);
-          navigate("/");
+          if(response?.data?.data?.student?.role !== "admin"){
+            navigate("/products");
+            return;
+          }else{
+            navigate("/");
+          }
+         
         }
       } catch (error) {}
     } catch (error) {

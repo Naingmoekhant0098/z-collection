@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
- 
+
 import {
   ArrowLeft,
   Package,
@@ -18,7 +18,7 @@ function ProductDetail() {
   const { id } = useParams();
   const [product, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [totalRevenue , setTotalRevenue] = useState(0);
+  const [totalRevenue, setTotalRevenue] = useState(0);
 
   const navigate = useNavigate();
 
@@ -34,7 +34,7 @@ function ProductDetail() {
       const res = await ProductService().getById(id);
       if (res.data?.success) {
         setData(res.data?.data);
-        setTotalRevenue(res.data?.data?.salesStats?.totalRevenue)
+        setTotalRevenue(res.data?.data?.salesStats?.totalRevenue);
       }
     } catch (error) {
       console.error("Error fetching product:", error);
@@ -75,10 +75,8 @@ function ProductDetail() {
     return acc + ((v.initial_stock || 0) - (v.remaining_stock || 0));
   }, 0);
 
- 
-
   const totalSellingRevenueByProductCount = variants.reduce((acc, v) => {
-    const sold = (v.initial_stock || 0) - (v.remaining_stock || 0)
+    const sold = (v.initial_stock || 0) - (v.remaining_stock || 0);
     const variantRevenue = sold * (v.initial_price || 0);
     return acc + variantRevenue;
   }, 0);
@@ -86,7 +84,7 @@ function ProductDetail() {
   const totalCost = product.total_cost || 0;
 
   const profit = totalRevenue - totalCost;
-  const ProfitByProduct =totalRevenue -totalSellingRevenueByProductCount ;
+  const ProfitByProduct = totalRevenue - totalSellingRevenueByProductCount;
 
   return (
     <main className="flex-1 mt-14 md:mt-0 overflow-y-auto min-h-screen">
@@ -146,39 +144,46 @@ function ProductDetail() {
             <StatBlock
               icon={<Package className="w-3.5 h-3.5 text-slate-400" />}
               label="Remaining Units"
-              value={`${totalRemainingStock} / ${totalInitialStock} Pcs`}
+              value={`${totalRemainingStock} / ${totalInitialStock} Dress`}
+              isStatus
+              isActive={true}
             />
 
             <StatBlock
               icon={<PieChart className="w-3.5 h-3.5 text-slate-400" />}
               label="Operational Status"
-              value={product.is_active ? "Operational" : "Deactivated"}
+              value={product.is_active ? "Active" : "Inactive"}
               isStatus
               isActive={product.is_active}
             />
-            <StatBlock
+            {/* <StatBlock
               icon={<DollarSign className="w-3.5 h-3.5 text-slate-400" />}
               label="Revenue"
               value={`${totalRevenue.toLocaleString()} MMK`}
-            />
+            /> */}
 
             <StatBlock
               icon={<PieChart className="w-3.5 h-3.5 text-slate-400" />}
               label="Net Profit"
-              value={`${profit.toLocaleString()} MMK`}
-              isStatus
-              isActive={profit >= 0}
-            />
-
-            <StatBlock
-              icon={<PieChart className="w-3.5 h-3.5 text-slate-400" />}
-              label="Profit By Selling Product"
               value={`${ProfitByProduct.toLocaleString()} MMK`}
               isStatus
               isActive={profit >= 0}
             />
 
-            
+            <StatBlock
+              icon={<PieChart className="w-3.5 h-3.5 text-slate-400" />}
+              label="Unpaid Orders"
+              value={`${product?.salesStats?.unpaidOrders} `}
+              isStatus
+              isActive={true}
+            />
+             <StatBlock
+              icon={<PieChart className="w-3.5 h-3.5 text-slate-400" />}
+              label="Paid Orders"
+              value={`${product?.salesStats?.paidOrders} `}
+              isStatus
+              isActive={true}
+            />
           </div>
 
           <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
@@ -209,12 +214,16 @@ function ProductDetail() {
 
                       <div className="flex gap-3 mt-0.5 text-[11px] text-slate-500">
                         <span className="">
-                          Stock : <span className=" text-green-400">{initial} </span>
+                          Stock :{" "}
+                          <span className=" text-green-400">{initial} </span>
                         </span>
                         <span>
-                          Remainig : <span className=" text-orange-400">{remaining} </span>
+                          Remainig :{" "}
+                          <span className=" text-orange-400">{remaining} </span>
                         </span>
-                        <span>Sold : <span className=" text-blue-400">{sold} </span></span>
+                        <span>
+                          Sold : <span className=" text-blue-400">{sold} </span>
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -225,7 +234,7 @@ function ProductDetail() {
                     </p>
 
                     <p className="text-[11px] text-slate-400">
-                      Initial Price  {costPrice.toLocaleString()}MMK
+                      Initial Price {costPrice.toLocaleString()}MMK
                     </p>
 
                     {/* <p

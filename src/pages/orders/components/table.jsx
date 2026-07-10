@@ -23,17 +23,20 @@ import { DatePickerWithRange } from "../../../components/admin/products/componen
 import { format, set } from "date-fns";
 import { OrderService } from "../../../services/OrderService";
 import { Button } from "../../../components/ui/button";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import OrderCardSkeleton from "./order_loading";
+import { ProductService } from "../../../services/PostService";
 
 export function OrderTable() {
   const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
 
+  const[searchParams, setSearchParams] = useSearchParams();
   const [searchText, setSearchText] = useState("");
-  const [payment_method, setPaymentMethod] = useState();
+  const [payment_method, setPaymentMethod] = useState("");
   const [status, setStatus] = useState();
-  const [paymentStatus, setPaymentStatus] = useState();
+  const [paymentStatus, setPaymentStatus] = useState("");
+
   const [page, setPage] = useState(1);
   const [totalPage, setTotalPage] = useState(1);
   const [date, setDate] = useState(null);
@@ -41,6 +44,8 @@ export function OrderTable() {
   const userData = JSON.parse(localStorage.getItem("userData"));
   const isPermission = userData?.role == "admin";
 
+  const [products, setProducts] = useState([]);
+  const selectedProduct = searchParams.get("productId") || "";
   const fetchOrders = async () => {
     try {
       setIsLoading(true);
@@ -49,6 +54,7 @@ export function OrderTable() {
         search: searchText,
         paymentStatus,
         paymentMethod: payment_method,
+        productId: selectedProduct,
         status,
         fromDate: date?.from ? format(date.from, "yyyy-MM-dd") : undefined,
         toDate: date?.to ? format(date.to, "yyyy-MM-dd") : undefined,
@@ -63,6 +69,22 @@ export function OrderTable() {
       setIsLoading(false);
       customToast.error("Error loading orders");
     }
+  };
+
+  const fetchProducts = async () => {
+    setIsLoading(true);
+    try {
+      const response = await ProductService().fetchAll();
+
+      if (response.data?.success) {
+        setProducts(response.data?.data?.products || []);
+      } else {
+        customToast.error("Error Fetching Products", response?.message);
+      }
+    } catch (err) {
+      customToast.error("Unexpected error");
+    }
+    setIsLoading(false);
   };
 
   const generateExcel = async () => {
@@ -92,8 +114,19 @@ export function OrderTable() {
   };
 
   useEffect(() => {
+    fetchProducts();
+  }, []);
+  useEffect(() => {
     fetchOrders();
-  }, [page, searchText, date, paymentStatus, payment_method, status]);
+  }, [
+    page,
+    searchText,
+    date,
+    paymentStatus,
+    payment_method,
+    status,
+    selectedProduct,
+  ]);
 
   return (
     <div className=" mt-11 md:mt-0">
@@ -120,18 +153,27 @@ export function OrderTable() {
             />
           </div> */}
         <div className=" flex items-center  flex-wrap-reverse gap-3 justify-end md:justify-between ">
-          <div className=" grid grid-cols-2 md:grid-cols-4 flex-wrap gap-2">
+          <div className=" grid grid-cols-2 md:grid-cols-5 flex-wrap gap-2">
             <DatePickerWithRange date={date} setDate={setDate} />
 
             <Select
               value={payment_method}
-              onValueChange={(val) => setPaymentMethod(val)}
+              onValueChange={(val) => {
+                if (val == "all") {
+                  setPaymentMethod("");
+                } else {
+                  setPaymentMethod(val);
+                }
+              }}
             >
               <SelectTrigger className="w-full h-10 text-xs text-slate-700 border-slate-200 rounded-lg bg-slate-50/50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-slate-100 transition-all outline-none">
                 <SelectValue placeholder="Select Method" />
               </SelectTrigger>
               <SelectContent className="rounded-lg shadow-sm border-slate-100">
-                <SelectItem className="text-xs text-blue-700 cursor-pointer">
+                <SelectItem
+                  value="all"
+                  className="text-xs text-blue-700 cursor-pointer"
+                >
                   All
                 </SelectItem>
 
@@ -168,12 +210,24 @@ export function OrderTable() {
               </SelectContent>
             </Select>
 
-            <Select value={status} onValueChange={(val) => setStatus(val)}>
+            <Select
+              value={status}
+              onValueChange={(val) => {
+                if (val == "all") {
+                  setStatus("");
+                } else {
+                  setStatus(val);
+                }
+              }}
+            >
               <SelectTrigger className="w-full h-10 text-xs text-slate-700 border-slate-200 rounded-lg bg-slate-50/50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-slate-100 transition-all outline-none">
                 <SelectValue placeholder="Select Fulfillment Status" />
               </SelectTrigger>
               <SelectContent className="rounded-lg shadow-sm border-slate-100">
-                <SelectItem className="text-xs text-slate-700 cursor-pointer">
+                <SelectItem
+                  value="all"
+                  className="text-xs text-slate-700 cursor-pointer"
+                >
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />{" "}
                     All
@@ -212,13 +266,22 @@ export function OrderTable() {
 
             <Select
               value={paymentStatus}
-              onValueChange={(val) => setPaymentStatus(val)}
+              onValueChange={(val) => {
+                if (val == "all") {
+                  setPaymentStatus("");
+                } else {
+                  setPaymentStatus(val);
+                }
+              }}
             >
               <SelectTrigger className="w-full h-10 text-xs text-slate-700 border-slate-200 rounded-lg bg-slate-50/50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-slate-100 transition-all outline-none">
-                <SelectValue placeholder="Select Financial Status" />
+                <SelectValue placeholder="Select  Status" />
               </SelectTrigger>
               <SelectContent className="rounded-lg shadow-sm border-slate-100">
-                <SelectItem className="text-xs text-slate-700 cursor-pointer">
+                <SelectItem
+                  value="all"
+                  className="text-xs text-slate-700 cursor-pointer"
+                >
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />{" "}
                     All
@@ -243,6 +306,48 @@ export function OrderTable() {
                     Paid
                   </span>
                 </SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={selectedProduct}
+              onValueChange={(val) => {
+                const params = new URLSearchParams(searchParams);
+                if (val === "all") {
+                  params.delete("productId");
+                } else {
+                  params.set("productId", val);
+                }
+
+                setSearchParams(params);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="w-full h-10 text-xs text-slate-700 border-slate-200 rounded-lg bg-slate-50/50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-slate-100 transition-all outline-none">
+                <SelectValue placeholder="Select Product" />
+              </SelectTrigger>
+              <SelectContent className="rounded-lg shadow-sm border-slate-100">
+                <SelectItem
+                  value="all"
+                  className="text-xs text-slate-700 cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />{" "}
+                    All
+                  </span>
+                </SelectItem>
+
+                {products.map((product) => (
+                  <SelectItem
+                    key={product._id}
+                    value={product._id}
+                    className="text-xs text-slate-700 cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      {product.name}
+                    </span>
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

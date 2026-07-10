@@ -41,6 +41,8 @@ export const useBaseService = (type) => {
     updateById: (id, data) =>
       handleRequest(api.patch(`/${type}/${id}`, data), "Update failed"),
 
+    
+
     updateByIdPut: (id, data) =>
       handleRequest(api.put(`/${type}/${id}`, data), "Update failed"),
 

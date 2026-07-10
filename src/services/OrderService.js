@@ -33,9 +33,27 @@ export const OrderService = () => {
       try {
         const response = await axios.get(`${apiHost}/orders/stats`, {
           headers: {
-            Authorization: `Bearer ${token}`,  
+            Authorization: `Bearer ${token}`,
           },
         });
+        return response.data;
+      } catch (err) {
+        throw err;
+      }
+    },
+
+    updateOrderStatus: async (orderId, params) => {
+      const token = Cookie.get("token");
+      try {
+        const response = await axios.put(
+          `${apiHost}/orders/status/${orderId}`,
+          params,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
         return response.data;
       } catch (err) {
         throw err;

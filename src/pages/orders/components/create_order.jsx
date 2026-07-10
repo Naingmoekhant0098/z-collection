@@ -1491,35 +1491,26 @@ class BluetoothPrinterService {
   async initializePrinter() {
     try {
       const initCommands = new Uint8Array([
-        0x1b, 0x40,        
-        0x1b, 0x33, 0x18,   
-        0x1b, 0x61, 0x00,   
-        0x1b, 0x74, 0x11,  
-        0x1b, 0x21, 0x22,  
+        0x1b, 0x40, 0x1b, 0x33, 0x18, 0x1b, 0x61, 0x00, 0x1b, 0x74, 0x11, 0x1b,
+        0x21, 0x22,
       ]);
       await this.characteristic.writeValue(initCommands);
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
     } catch (error) {
       console.error("Printer initialization error:", error);
     }
   }
 
-    async setFontSize(size) {
+  async setFontSize(size) {
     if (!this.isConnected || !this.characteristic) {
       throw new Error("Printer not connected");
     }
 
-    // ESC/POS font size commands
-    // 0x00 = Normal
-    // 0x11 = Double height
-    // 0x22 = Double width
-    // 0x33 = Double height & width
     const command = new Uint8Array([0x1d, 0x21, size]);
     await this.characteristic.writeValue(command);
-    await new Promise(resolve => setTimeout(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve, 50));
   }
 
-  // Method to reset font size to normal
   async resetFontSize() {
     if (!this.isConnected || !this.characteristic) {
       throw new Error("Printer not connected");
@@ -1527,7 +1518,7 @@ class BluetoothPrinterService {
 
     const command = new Uint8Array([0x1d, 0x21, 0x00]);
     await this.characteristic.writeValue(command);
-    await new Promise(resolve => setTimeout(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve, 50));
   }
 
   async printReceiptWithLargeFont(text) {
@@ -1536,39 +1527,32 @@ class BluetoothPrinterService {
     }
 
     try {
-      // Split text into sections that need larger font
-      const lines = text.split('\n');
-      
+      const lines = text.split("\n");
+
       for (const line of lines) {
-        // Check if line contains customer info or headers
-        if (line.includes('အမည်') || 
-            line.includes('ဖုန်း') || 
-            line.includes('မြို့') || 
-            line.includes('လိပ်စာ') ||
-            line.includes('Customer Information') ||
-            line.includes('================================') ||
-            line.includes('--------------------------------') ||
-            line.includes('Order Items') ||
-            line.includes('TOTAL') ||
-            line.includes('စုစုပေါင်း')) {
-          
-          // Use larger font for important text
+        if (
+          line.includes("အမည်") ||
+          line.includes("ဖုန်း") ||
+          line.includes("မြို့") ||
+          line.includes("လိပ်စာ") ||
+          line.includes("Customer Information") ||
+          line.includes("================================") ||
+          line.includes("--------------------------------")
+        ) {
           await this.setFontSize(0x22); // Double width
           const encoder = new TextEncoder();
-          const data = encoder.encode(line + '\n');
+          const data = encoder.encode(line + "\n");
           await this.characteristic.writeValue(data);
-          await new Promise(resolve => setTimeout(resolve, 50));
+          await new Promise((resolve) => setTimeout(resolve, 50));
           await this.resetFontSize();
         } else {
-          // Normal font for other text
           const encoder = new TextEncoder();
-          const data = encoder.encode(line + '\n');
+          const data = encoder.encode(line + "\n");
           await this.characteristic.writeValue(data);
-          await new Promise(resolve => setTimeout(resolve, 50));
+          await new Promise((resolve) => setTimeout(resolve, 50));
         }
       }
 
-      // Feed paper
       const feedCommands = new Uint8Array([0x1b, 0x64, 0x05]);
       await this.characteristic.writeValue(feedCommands);
 
@@ -1579,15 +1563,12 @@ class BluetoothPrinterService {
     }
   }
 
-
-
   async printReceipt(text) {
     if (!this.isConnected || !this.characteristic) {
       throw new Error("Printer not connected");
     }
 
     try {
-      await this.setFontSize(0x22); 
       const encoder = new TextEncoder();
       const data = encoder.encode(text);
 
@@ -1597,7 +1578,7 @@ class BluetoothPrinterService {
         await this.characteristic.writeValue(chunk);
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
-      await this.resetFontSize();
+
       const feedCommands = new Uint8Array([0x1b, 0x64, 0x03]);
       await this.characteristic.writeValue(feedCommands);
 
@@ -1993,7 +1974,7 @@ function CreateOrEditOrder() {
       if (device) {
         await printerService.connectToDevice(device);
         setPrinterConnected(true);
-        console.log(
+        customToast.success(
           "Connected",
           `Connected to ${device.name || "Printer"}`
         );
@@ -2001,9 +1982,9 @@ function CreateOrEditOrder() {
       }
     } catch (error) {
       console.error("Printer connection error:", error);
-      if (!error.message?.includes("cancelled")) {
-        console.log("Connection Failed", error.message);
-      }
+      // if (!error.message?.includes("cancelled")) {
+      //   customToast.error("Connection Failed", error.message);
+      // }
     } finally {
       setIsConnecting(false);
     }
@@ -2013,7 +1994,7 @@ function CreateOrEditOrder() {
     if (printer) {
       printer.disconnect();
       setPrinterConnected(false);
-      console.log("Disconnected", "Printer disconnected");
+      customToast.info("Disconnected", "Printer disconnected");
     }
   };
 
@@ -2021,7 +2002,7 @@ function CreateOrEditOrder() {
     const printerService = BluetoothPrinterService.getInstance();
 
     if (!printerService.isPrinterConnected()) {
-      console.log(
+      customToast.info(
         "Connect Printer",
         "Please connect to a Bluetooth printer first."
       );
@@ -2037,7 +2018,7 @@ function CreateOrEditOrder() {
       return true;
     } catch (error) {
       console.error("Print error:", error);
-      
+      customToast.error("Print Failed", error.message);
       return false;
     } finally {
       setIsPrinting(false);
@@ -2114,21 +2095,21 @@ function CreateOrEditOrder() {
           total_amount: formData.total_amount,
         });
 
-       if(!isEditMode){
-        setFormData({
-          name: "",
-          phone: "",
-          address: "",
-          city: "",
-          items: [],
-          total_amount: 0,
-          payment_method: "cash",
-          payment_status: "unpaid",
-          platform: "tiktok",
-          royal_order_number: "",
-          status: "pending",
-        });
-       }
+        if (!isEditMode) {
+          setFormData({
+            name: "",
+            phone: "",
+            address: "",
+            city: "",
+            items: [],
+            total_amount: 0,
+            payment_method: "cash",
+            payment_status: "unpaid",
+            platform: "tiktok",
+            royal_order_number: "",
+            status: "pending",
+          });
+        }
         setSelectedProduct(null);
         loadProducts();
         // navigate("/orders");
@@ -2140,7 +2121,7 @@ function CreateOrEditOrder() {
       }
     } catch (error) {
       console.error("Order Action Error:", error);
-      customToast.error("Server Error", "Something went wrong.");
+      // customToast.error("Server Error", "Something went wrong.");
     } finally {
       setIsLoading(false);
     }

@@ -20,7 +20,8 @@ function ProductCard({ product, refresh }) {
   const navigate = useNavigate();
   const [isDeleteShow, setIsDeleteShow] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-
+  const userData = JSON.parse(localStorage.getItem("userData"));
+  const isPermission = userData?.role == "admin";
   const totalStock =
     product?.variants?.reduce((sum, variant) => {
       return sum + (variant.remaining_stock ?? variant.initial_stock ?? 0);
@@ -126,25 +127,27 @@ function ProductCard({ product, refresh }) {
               </div>
             </div>
 
-            <div className="flex flex-col md:flex-row  justify-center items-center gap-2 flex-shrink-0 ">
-              <Button
-                variant="outline"
-                size="icon"
-                className=" border-slate-300 shadow-none "
-                onClick={handleEdit}
-              >
-                <Edit className="h-4 w-4" />
-              </Button>
+            {isPermission && (
+              <div className="flex flex-col md:flex-row  justify-center items-center gap-2 flex-shrink-0 ">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className=" border-slate-300 shadow-none "
+                  onClick={handleEdit}
+                >
+                  <Edit className="h-4 w-4" />
+                </Button>
 
-              <Button
-                variant="outline"
-                size="icon"
-                className=" border-red-400 text-red-400 shadow-none "
-                onClick={handleDeleteClick}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className=" border-red-400 text-red-400 shadow-none "
+                  onClick={handleDeleteClick}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       </div>

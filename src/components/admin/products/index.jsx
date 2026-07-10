@@ -131,7 +131,7 @@ export function ProductTable() {
             }}
           />
         </div>
-
+        {isPermission && (
         <div className=" flex gap-2">
           <Button
             onClick={() => {
@@ -143,7 +143,7 @@ export function ProductTable() {
             Export
           </Button>
 
-          {isPermission && (
+         
             <Button
               onClick={() => {
                 navigate("/products/create");
@@ -153,8 +153,8 @@ export function ProductTable() {
               <Plus className="h-3 w-3" />
               Add
             </Button>
-          )}
-        </div>
+         
+        </div> )}
       </div>
       <div className="flex justify-between md:justify-start  mb-4 gap-3">
         <DatePickerWithRange date={date} setDate={setDate} />
@@ -193,7 +193,7 @@ export function ProductTable() {
             />
           ))
         ) : (
-          <div className="col-span-1 md:col-span-3 lg:col-span-3 py-20 text-center text-gray-400 text-sm bg-white border border-slate-100 rounded-xl">
+          <div className="col-span-1 md:col-span-5 lg:col-span-5 py-20 text-center text-gray-400 text-sm bg-white border border-slate-100 rounded-xl">
             No products found
           </div>
         )}

@@ -29,7 +29,7 @@ export function Sidebar() {
   const isPermission = userData?.role == "admin";
 
   const sidebarItems = [
-    { icon: LayoutDashboard, label: "Dashboard", path: "/", isShow: true },
+    { icon: LayoutDashboard, label: "Dashboard", path: "/", isShow: isPermission },
     { icon: LayoutList, label: "Products", path: "/products", isShow: true },
     {
       icon: LayoutList,

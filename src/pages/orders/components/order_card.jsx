@@ -1,11 +1,12 @@
 // components/order_card.jsx
 import React, { useState } from "react";
-import { ShoppingBag, ChevronDown, Edit3, Trash2, Eye } from "lucide-react";
-import { format, isValid } from "date-fns";
+import { ShoppingBag, ChevronDown, Edit3, Trash2, Eye, RefreshCcw, ArrowRightLeftIcon } from "lucide-react";
+import { format, isValid, set } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { DeleteAccountConfirmation } from "../../../components/admin/Dialogs/deleteAccount";
 import { OrderService } from "../../../services/OrderService";
 import customToast from "../../../components/customToast";
+import { UpdateStatusDialog } from "./update_status_dialog";
 export default function OrderCard({
   order,
   isLoading,
@@ -14,7 +15,10 @@ export default function OrderCard({
   refresh,
 }) {
   const [isDeleteShow, setIsDeleteShow] = useState(false);
-
+  const userData = JSON.parse(localStorage.getItem("userData"));
+  const [open,setOpen] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const isPermission = userData?.role == "admin";
   const handleDelete = async () => {
     try {
       const res = await OrderService().deleteById(order?._id);
@@ -152,41 +156,69 @@ export default function OrderCard({
           </div>
         </div>
 
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="flex items-center justify-between gap-1.5 pt-1.5 border-t border-slate-50"
-        >
-          <span className="text-[10px]     uppercase tracking-wider">
-            Actions
-          </span>
+        {isPermission && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center justify-between gap-1.5 pt-1.5 border-t border-slate-50"
+          >
+            <span className="text-[10px]     uppercase tracking-wider">
+              Actions
+            </span>
 
-          <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1">
+            
+              
             <button
-              type="button"
-              title="Edit Order"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (onEdit) onEdit(order._id);
-                else navigate(`/orders/edit/${order._id}`);
-              }}
-              className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors cursor-pointer"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              title="Delete Order"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsDeleteShow(true);
-              }}
-              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
+                type="button"
+                title="Edit Order"
+                onClick={(e) => {
+                  e.stopPropagation();
+                 setOpen(!open)
+                 setSelectedOrder(order);
+                }}
+                className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors cursor-pointer"
+              >
+                <ArrowRightLeftIcon className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                title="Edit Order"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onEdit) onEdit(order._id);
+                  else navigate(`/orders/edit/${order._id}`);
+                }}
+                className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors cursor-pointer"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                title="Delete Order"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsDeleteShow(true);
+                }}
+                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
+
+      <UpdateStatusDialog
+  isOpen={open}
+  handleClose={() => setOpen(false)}
+  order={selectedOrder}
+  onUpdate={async (data) => {
+    console.log(data);
+    await OrderService().updateOrderStatus(selectedOrder._id, data);
+    refresh();
+    customToast.success("Update Success")
+  }}
+/>
     </div>
   );
 }
