@@ -1,3 +1,1414 @@
+// import React, { useEffect, useState } from "react";
+// import { useNavigate, useParams } from "react-router-dom";
+// import {
+//   ArrowLeft,
+//   Trash2,
+//   Save,
+//   ShoppingBag,
+//   Check,
+//   ChevronsUpDown,
+//   Minus,
+//   Plus,
+//   Bluetooth,
+//   X,
+// } from "lucide-react";
+
+// import { cn } from "../../../lib/utils";
+// import { Button } from "../../../components/ui/button";
+// import {
+//   Select,
+//   SelectContent,
+//   SelectItem,
+//   SelectTrigger,
+//   SelectValue,
+// } from "../../../components/ui/select";
+// import {
+//   Command,
+//   CommandEmpty,
+//   CommandGroup,
+//   CommandInput,
+//   CommandItem,
+//   CommandList,
+// } from "../../../components/ui/command";
+// import {
+//   Popover,
+//   PopoverContent,
+//   PopoverTrigger,
+// } from "../../../components/ui/popover";
+// import {
+//   Breadcrumb,
+//   BreadcrumbItem,
+//   BreadcrumbLink,
+//   BreadcrumbList,
+//   BreadcrumbPage,
+//   BreadcrumbSeparator,
+// } from "../../../components/ui/breadcrumb";
+
+// import customToast from "../../../components/customToast";
+// import { ProductService } from "../../../services/PostService";
+// import { OrderService } from "../../../services/OrderService";
+// import LoadingOverlay from "../../../components/Loading";
+
+// class BluetoothPrinterService {
+//   static instance = null;
+
+//   constructor() {
+//     if (BluetoothPrinterService.instance) {
+//       return BluetoothPrinterService.instance;
+//     }
+
+//     this.device = null;
+//     this.server = null;
+//     this.characteristic = null;
+//     this.isConnected = false;
+//     this.deviceName = null;
+
+//     BluetoothPrinterService.instance = this;
+//   }
+
+//   static getInstance() {
+//     if (!BluetoothPrinterService.instance) {
+//       BluetoothPrinterService.instance = new BluetoothPrinterService();
+//     }
+//     return BluetoothPrinterService.instance;
+//   }
+
+//   async requestDevice() {
+//     try {
+//       if (!navigator.bluetooth) {
+//         throw new Error("Web Bluetooth is not supported in this browser");
+//       }
+
+//       const device = await navigator.bluetooth.requestDevice({
+//         acceptAllDevices: true,
+//         optionalServices: [
+//           "000018f0-0000-1000-8000-00805f9b34fb",
+//           "000018f1-0000-1000-8000-00805f9b34fb",
+//         ],
+//       });
+
+//       return device;
+//     } catch (error) {
+//       console.error("Request device error:", error);
+//       throw error;
+//     }
+//   }
+
+//   async connectToDevice(device) {
+//     try {
+//       if (!device) {
+//         throw new Error("No device selected");
+//       }
+
+//       this.device = device;
+//       this.deviceName = device.name || "Printer";
+
+//       if (device.gatt && device.gatt.connected) {
+//         this.isConnected = true;
+//         return true;
+//       }
+
+//       this.server = await this.device.gatt.connect();
+
+//       let service = null;
+//       try {
+//         service = await this.server.getPrimaryService(
+//           "000018f0-0000-1000-8000-00805f9b34fb"
+//         );
+//       } catch (e) {
+//         const services = await this.server.getPrimaryServices();
+//         for (const s of services) {
+//           const characteristics = await s.getCharacteristics();
+//           for (const c of characteristics) {
+//             if (c.properties.write || c.properties.writeWithoutResponse) {
+//               service = s;
+//               break;
+//             }
+//           }
+//           if (service) break;
+//         }
+//       }
+
+//       if (!service) {
+//         throw new Error("No printer service found");
+//       }
+
+//       let char = null;
+//       try {
+//         char = await service.getCharacteristic(
+//           "00002af1-0000-1000-8000-00805f9b34fb"
+//         );
+//       } catch (e) {
+//         try {
+//           char = await service.getCharacteristic(
+//             "00002af0-0000-1000-8000-00805f9b34fb"
+//           );
+//         } catch (e2) {
+//           const characteristics = await service.getCharacteristics();
+//           for (const c of characteristics) {
+//             if (c.properties.write || c.properties.writeWithoutResponse) {
+//               char = c;
+//               break;
+//             }
+//           }
+//         }
+//       }
+
+//       if (!char) {
+//         throw new Error("No writable characteristic found");
+//       }
+
+//       this.characteristic = char;
+//       this.isConnected = true;
+
+//       await this.initializePrinter();
+
+//       return true;
+//     } catch (error) {
+//       console.error("Connection error:", error);
+//       this.isConnected = false;
+//       throw error;
+//     }
+//   }
+
+//   async initializePrinter() {
+//     try {
+//       const initCommands = new Uint8Array([
+//         0x1b, 0x40, 0x1b, 0x33, 0x18, 0x1b, 0x61, 0x00, 0x1b, 0x74, 0x11, 0x1b,
+//         0x21, 0x11,
+//       ]);
+//       await this.characteristic.writeValue(initCommands);
+//       await new Promise((resolve) => setTimeout(resolve, 100));
+//     } catch (error) {
+//       console.error("Printer initialization error:", error);
+//     }
+//   }
+
+//   // Helper to convert HTML5 canvas image context into ESC/POS raster bit image commands (GS v 0)
+//   convertCanvasToEscPos(canvas) {
+//     const ctx = canvas.getContext("2d");
+//     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+//     const data = imgData.data;
+
+//     const widthBytes = Math.ceil(canvas.width / 8);
+//     const escPosData = [];
+
+//     // ESC/POS Command: GS v 0 m xL xH yL yH
+//     escPosData.push(
+//       0x1d,
+//       0x76,
+//       0x30,
+//       0,
+//       widthBytes & 0xff,
+//       (widthBytes >> 8) & 0xff,
+//       canvas.height & 0xff,
+//       (canvas.height >> 8) & 0xff
+//     );
+
+//     for (let y = 0; y < canvas.height; y++) {
+//       for (let x = 0; x < widthBytes; x++) {
+//         let byte = 0;
+//         for (let bit = 0; bit < 8; bit++) {
+//           const pixelX = x * 8 + bit;
+//           if (pixelX < canvas.width) {
+//             const pixelIndex = (y * canvas.width + pixelX) * 4;
+//             const isBlack = data[pixelIndex] < 128; // Simple thresholding
+//             if (isBlack) {
+//               byte |= 1 << (7 - bit);
+//             }
+//           }
+//         }
+//         escPosData.push(byte);
+//       }
+//     }
+//     return new Uint8Array(escPosData);
+//   }
+
+//   // Generate receipt as canvas image with large text
+//   generateReceiptCanvas(orderData) {
+//     const canvas = document.createElement("canvas");
+//     canvas.width = 384; // 58mm width
+//     canvas.height = 400; // Increased height for Myanmar text
+
+//     const ctx = canvas.getContext("2d");
+
+//     // Clear Canvas to Pure White
+//     ctx.fillStyle = "#FFFFFF";
+//     ctx.fillRect(0, 0, canvas.width, canvas.height);
+//     ctx.fillStyle = "#000000";
+
+//     const fontPrimary = '"Pyidaungsu", "Myanmar3", "Segoe UI", sans-serif';
+//     ctx.textAlign = "center";
+
+//     // Title - Shop Name (BIG & BOLD)
+//     ctx.font = `bold 32px ${fontPrimary}`;
+//     ctx.fillText("Z Collection", 192, 50);
+
+//     // Divider line
+//     ctx.font = `bold 16px ${fontPrimary}`;
+//     ctx.fillText("=========================", 192, 80);
+
+//     // Customer Name
+//     ctx.font = `bold 22px ${fontPrimary}`;
+//     ctx.fillText(`အမည် - ${orderData.name || "N/A"}`, 192, 120);
+
+//     // Phone
+//     ctx.font = `bold 22px ${fontPrimary}`;
+//     ctx.fillText(`ဖုန်း - ${orderData.phone || "N/A"}`, 192, 160);
+
+    
+//     ctx.font = `bold 22px ${fontPrimary}`;
+//     const address = `လိပ်စာ - ${orderData.address}၊ ${orderData.city || ""}`;
+//     const maxWidth = 340;
+//     let lines = [];
+//     let currentLine = "";
+
+//     for (let char of address) {
+//       const testLine = currentLine + char;
+//       const metrics = ctx.measureText(testLine);
+//       if (metrics.width > maxWidth && currentLine.length > 0) {
+//         lines.push(currentLine);
+//         currentLine = char;
+//       } else {
+//         currentLine = testLine;
+//       }
+//     }
+//     if (currentLine) lines.push(currentLine);
+
+//     let yPos = 200;
+//     lines.forEach((line, index) => {
+//       ctx.fillText(line, 192, yPos + index * 28);
+//     });
+//     const summaryY = 200 + lines.length * 28 + 30;
+//     ctx.font = `bold 20px ${fontPrimary}`;
+//     ctx.fillText("-------------------------", 192, summaryY);
+
+//     // const summaryY = 140 + (lines.length * 28) + 30;
+//     // ctx.font = `bold 16px ${fontPrimary}`;
+//     // ctx.fillText("-------------------------", 192, summaryY);
+
+//     // ctx.font = `bold 14px ${fontPrimary}`;
+//     // ctx.fillText(`Payment: ${orderData.payment_method || "cash"}`, 192, summaryY + 65);
+//     // ctx.fillText(`Status: ${orderData.payment_status || "unpaid"}`, 192, summaryY + 90);
+
+//     return canvas;
+//   }
+
+//   async printReceiptWithCanvas(orderData) {
+//     if (!this.isConnected || !this.characteristic) {
+//       throw new Error("Printer not connected");
+//     }
+
+//     try {
+//       // Generate canvas with receipt data
+//       const canvas = this.generateReceiptCanvas(orderData);
+
+//       // Convert canvas to ESC/POS image commands
+//       const imageBuffer = this.convertCanvasToEscPos(canvas);
+
+//       // Send image data in chunks
+//       const CHUNK_SIZE = 128;
+//       for (let i = 0; i < imageBuffer.length; i += CHUNK_SIZE) {
+//         const chunk = imageBuffer.slice(i, i + CHUNK_SIZE);
+//         await this.characteristic.writeValue(chunk);
+//         await new Promise((resolve) => setTimeout(resolve, 25));
+//       }
+
+//       // Feed and cut commands
+//       const feedCommand = new Uint8Array([0x1b, 0x64, 0x04]);
+//       await this.characteristic.writeValue(feedCommand);
+//       await new Promise((resolve) => setTimeout(resolve, 50));
+
+//       return true;
+//     } catch (error) {
+//       console.error("Print error:", error);
+//       throw error;
+//     }
+//   }
+
+//   // Legacy method - kept for backward compatibility but not used
+//   async printReceipt(text) {
+//     if (!this.isConnected || !this.characteristic) {
+//       throw new Error("Printer not connected");
+//     }
+
+//     try {
+//       const encoder = new TextEncoder();
+//       const data = encoder.encode(text);
+
+//       const chunkSize = 100;
+//       for (let i = 0; i < data.length; i += chunkSize) {
+//         const chunk = data.slice(i, Math.min(i + chunkSize, data.length));
+//         await this.characteristic.writeValue(chunk);
+//         await new Promise((resolve) => setTimeout(resolve, 50));
+//       }
+
+//       const feedCommands = new Uint8Array([0x1b, 0x64, 0x03]);
+//       await this.characteristic.writeValue(feedCommands);
+
+//       return true;
+//     } catch (error) {
+//       console.error("Print error:", error);
+//       throw error;
+//     }
+//   }
+
+//   disconnect() {
+//     if (this.device && this.device.gatt) {
+//       try {
+//         this.device.gatt.disconnect();
+//       } catch (e) {
+//         console.error("Disconnect error:", e);
+//       }
+//     }
+//     this.isConnected = false;
+//     this.device = null;
+//     this.server = null;
+//     this.characteristic = null;
+//     this.deviceName = null;
+//   }
+
+//   getDeviceName() {
+//     return this.deviceName;
+//   }
+
+//   isPrinterConnected() {
+//     return this.isConnected;
+//   }
+// }
+
+// // RecipeGenerator is no longer needed for canvas printing, but kept for compatibility
+// class RecipeGenerator {
+//   static generateReceipt(orderData) {
+//     // This method is deprecated - using canvas method instead
+//     return "Using canvas-based printing...";
+//   }
+// }
+
+// function CreateOrEditOrder() {
+//   const navigate = useNavigate();
+//   const { id } = useParams();
+//   const isEditMode = !!id;
+
+//   const [allProducts, setAllProducts] = useState([]);
+//   const [open, setOpen] = useState(false);
+//   const [selectedProduct, setSelectedProduct] = useState(null);
+//   const [isLoading, setIsLoading] = useState(false);
+//   const [isFetchingOrder, setIsFetchingOrder] = useState(false);
+
+//   // Bluetooth state - using singleton
+//   const [printer] = useState(() => BluetoothPrinterService.getInstance());
+//   const [isPrinting, setIsPrinting] = useState(false);
+//   const [isConnecting, setIsConnecting] = useState(false);
+//   const [showPrinterControls, setShowPrinterControls] = useState(false);
+//   const [printerConnected, setPrinterConnected] = useState(
+//     printer.isPrinterConnected()
+//   );
+
+//   const [formData, setFormData] = useState({
+//     name: "",
+//     phone: "",
+//     address: "",
+//     city: "",
+//     total_amount: 0,
+//     items: [],
+//     payment_method: "cash",
+//     payment_status: "unpaid",
+//     platform: "tiktok",
+//     royal_order_number: "",
+//     status: "pending",
+//   });
+
+//   const loadProducts = async () => {
+//     const res = await ProductService().fetchAll({ page: 1, limit: 100 });
+//     if (res?.data?.success) setAllProducts(res.data.data.products || []);
+//   };
+
+//   useEffect(() => {
+//     loadProducts();
+//     setPrinterConnected(printer.isPrinterConnected());
+//   }, []);
+
+//   useEffect(() => {
+//     if (!isEditMode) return;
+
+//     const fetchOrderDetails = async () => {
+//       setIsFetchingOrder(true);
+//       try {
+//         const res = await OrderService().getById(id);
+//         if (res?.data?.success) {
+//           const order = res.data.data;
+//           const items = (order?.items || []).map((item) => ({
+//             product_id: item.product_id,
+//             name: item.name,
+//             image: item.image,
+//             variant_id: item.variant_id,
+//             size: item.size,
+//             color: item.color,
+//             original_price: item.original_price || item.price,
+//             price: item.price,
+//             wholesale_prices: item.wholesale_prices || [],
+//             quantity: item.quantity,
+//             max_stock: item.max_stock || item.quantity + 20,
+//           }));
+
+//           setFormData({
+//             name: order?.customer_id?.name || "",
+//             phone: order?.customer_id?.phone || "",
+//             address: order?.address || "",
+//             city: order?.city || "",
+//             total_amount: order?.total_amount || 0,
+//             payment_method: order?.payment_method || "cash",
+//             payment_status: order?.payment_status || "unpaid",
+//             status: order?.status || "pending",
+//             royal_order_number: order?.royal_order_number || "",
+//             items: items,
+//           });
+//         } else {
+//           customToast.error("Error", "Could not load order information.");
+//         }
+//       } catch (error) {
+//         console.error("Fetch Order Details Error:", error);
+//         customToast.error("Server Error", "Failed to retrieve order metadata.");
+//       } finally {
+//         setIsFetchingOrder(false);
+//       }
+//     };
+
+//     fetchOrderDetails();
+//   }, [id, isEditMode]);
+
+//   const getTotalProductQuantity = (items, productId, excludeIndex = -1) => {
+//     return items
+//       .filter((item, index) => {
+//         return (
+//           String(item.product_id) === String(productId) &&
+//           index !== excludeIndex
+//         );
+//       })
+//       .reduce((sum, item) => sum + (item.quantity || 0), 0);
+//   };
+
+//   const getEffectivePrice = (item, qty, allItems = [], currentIndex = -1) => {
+//     const basePrice = item.original_price || item.price || item.price || 0;
+//     const productId = item.product_id;
+//     const totalQty =
+//       getTotalProductQuantity(allItems, productId, currentIndex) + (qty || 0);
+
+//     if (!item.wholesale_prices || item.wholesale_prices.length === 0) {
+//       return basePrice;
+//     }
+
+//     const sortedTiers = [...item.wholesale_prices].sort(
+//       (a, b) => b.min_qty - a.min_qty
+//     );
+
+//     for (const tier of sortedTiers) {
+//       if (totalQty >= tier.min_qty) {
+//         return tier.price;
+//       }
+//     }
+
+//     return basePrice;
+//   };
+
+//   const recalculateProductPrices = (items, productId) => {
+//     return items.map((item, idx) => {
+//       if (String(item.product_id) === String(productId)) {
+//         const newPrice = getEffectivePrice(item, item.quantity, items, idx);
+//         return {
+//           ...item,
+//           price: newPrice,
+//         };
+//       }
+//       return item;
+//     });
+//   };
+
+//   const updateQty = (index, delta) => {
+//     const newItems = [...formData.items];
+//     const item = newItems[index];
+
+//     const newQty = item.quantity + delta;
+
+//     if (newQty <= 0) return;
+
+//     if (newQty > item.max_stock) {
+//       customToast.error("Stock Limit", `Only ${item.max_stock} available`);
+//       return;
+//     }
+
+//     if (!item.original_price && item.price) {
+//       item.original_price = item.price;
+//     }
+
+//     item.quantity = newQty;
+//     const productId = item.product_id;
+//     const updatedItems = recalculateProductPrices(newItems, productId);
+
+//     setFormData({
+//       ...formData,
+//       items: updatedItems,
+//     });
+//   };
+
+//   const handleAddVariant = (variant) => {
+//     const exists = formData.items.find((i) => i.variant_id === variant._id);
+//     if (exists) return customToast.error("Already added to order");
+
+//     const maxStock = variant.remaining_stock ?? 0;
+//     if (maxStock <= 0)
+//       return customToast.error("This variant is completely out of stock");
+
+//     const newItem = {
+//       product_id: selectedProduct._id,
+//       name: selectedProduct.name,
+//       image: selectedProduct.image,
+//       variant_id: variant._id,
+//       size: variant.size,
+//       color: variant.color,
+//       original_price: variant.price || variant.price,
+//       price: variant.price,
+//       wholesale_prices: variant.wholesale_prices || [],
+//       quantity: 1,
+//       max_stock: maxStock,
+//     };
+
+//     const newItems = [...formData.items, newItem];
+//     const productId = selectedProduct._id;
+//     const updatedItems = recalculateProductPrices(newItems, productId);
+
+//     setFormData((prev) => ({
+//       ...prev,
+//       items: updatedItems,
+//     }));
+
+//     customToast.success("Added to list");
+//   };
+
+//   const removeItem = (index) => {
+//     const itemToRemove = formData.items[index];
+//     const productId = itemToRemove.product_id;
+//     const newItems = formData.items.filter((_, i) => i !== index);
+//     const hasRemainingItems = newItems.some(
+//       (item) => String(item.product_id) === String(productId)
+//     );
+//     if (hasRemainingItems) {
+//       const updatedItems = recalculateProductPrices(newItems, productId);
+//       setFormData({
+//         ...formData,
+//         items: updatedItems,
+//       });
+//     } else {
+//       setFormData({
+//         ...formData,
+//         items: newItems,
+//       });
+//     }
+//   };
+
+//   const totalAmount = formData.items.reduce((sum, i, idx) => {
+//     const price =
+//       i.price || getEffectivePrice(i, i.quantity, formData.items, idx);
+//     return sum + price * i.quantity;
+//   }, 0);
+
+//   useEffect(() => {
+//     const total = formData.items.reduce((sum, i, idx) => {
+//       const price =
+//         i.price || getEffectivePrice(i, i.quantity, formData.items, idx);
+//       return sum + price * i.quantity;
+//     }, 0);
+//     setFormData((prev) => ({ ...prev, total_amount: total }));
+//   }, [formData.items]);
+
+//   const connectPrinter = async () => {
+//     setIsConnecting(true);
+//     try {
+//       const printerService = BluetoothPrinterService.getInstance();
+//       const device = await printerService.requestDevice();
+
+//       if (device) {
+//         await printerService.connectToDevice(device);
+//         setPrinterConnected(true);
+//         customToast.success(
+//           "Connected",
+//           `Connected to ${device.name || "Printer"}`
+//         );
+//         setShowPrinterControls(false);
+//       }
+//     } catch (error) {
+//       console.error("Printer connection error:", error);
+//     } finally {
+//       setIsConnecting(false);
+//     }
+//   };
+
+//   const disconnectPrinter = () => {
+//     if (printer) {
+//       printer.disconnect();
+//       setPrinterConnected(false);
+//       customToast.error("Disconnected", "Printer disconnected");
+//     }
+//   };
+
+//   const printReceipt = async (orderData) => {
+//     const printerService = BluetoothPrinterService.getInstance();
+
+//     // if (!printerService.isPrinterConnected()) {
+//     //   customToast.success(
+//     //     "Connect Printer",
+//     //     "Please connect to a Bluetooth printer first."
+//     //   );
+//     //   setShowPrinterControls(true);
+//     //   return false;
+//     // }
+
+//     setIsPrinting(true);
+//     try {
+//       await printerService.printReceiptWithCanvas(orderData);
+//       customToast.success("Success", "Receipt printed successfully!");
+//       return true;
+//     } catch (error) {
+      
+//       return false;
+//     } finally {
+//       setIsPrinting(false);
+//     }
+//   };
+
+//   const handleSaveOrder = async (e) => {
+//     e?.preventDefault?.();
+
+//     if (!formData?.name?.trim()) {
+//       customToast.error("Missing Info", "Please enter customer name.");
+//       return;
+//     }
+
+//     if (!formData?.phone?.trim()) {
+//       customToast.error("Missing Info", "Please enter customer phone.");
+//       return;
+//     }
+
+//     if (!formData?.address?.trim()) {
+//       customToast.error("Missing Info", "Please enter customer address.");
+//       return;
+//     }
+
+//     if (!formData.items || formData.items.length === 0) {
+//       customToast.error("No Items", "Please add at least one product.");
+//       return;
+//     }
+
+//     for (const item of formData.items) {
+//       if (item.quantity > item.max_stock) {
+//         customToast.error(
+//           "Invalid Order Quantity",
+//           `${item.name} (${item.size}/${item.color}) exceeds available stock.`
+//         );
+//         return;
+//       }
+//     }
+
+//     setIsLoading(true);
+//     try {
+//       const payload = {
+//         customer: {
+//           name: formData.name.trim(),
+//           phone: formData.phone.trim(),
+//         },
+//         address: formData.address.trim(),
+//         city: formData.city.trim(),
+//         items: formData.items,
+//         total_amount: formData.total_amount,
+//         payment_method: formData.payment_method,
+//         status: formData.status || "pending",
+//         payment_status: formData.payment_status || "unpaid",
+//         royal_order_number: formData.royal_order_number?.trim() || "",
+//         platform: formData.platform,
+//       };
+
+//       let res;
+//       if (isEditMode) {
+//         res = await OrderService().updateById(id, payload);
+//       } else {
+//         res = await OrderService().createTwo(payload);
+//       }
+
+//       if (res?.data?.success) {
+//         customToast.success(
+//           "Success",
+//           isEditMode
+//             ? "Order updated successfully!"
+//             : "Order saved successfully!"
+//         );
+
+//         // Print receipt using canvas method
+//         await printReceipt({
+//           ...formData,
+//           total_amount: formData.total_amount,
+//         });
+
+//         if (!isEditMode) {
+//           setFormData({
+//             name: "",
+//             phone: "",
+//             address: "",
+//             city: "",
+//             items: [],
+//             total_amount: 0,
+//             payment_method: "cash",
+//             payment_status: "unpaid",
+//             platform: "tiktok",
+//             royal_order_number: "",
+//             status: "pending",
+//           });
+//         }
+//         setSelectedProduct(null);
+//         loadProducts();
+//       } else {
+//         customToast.error(
+//           "Save Failed",
+//           res?.message || "Error processing request."
+//         );
+//       }
+//     } catch (error) {
+//       console.error("Order Action Error:", error);
+//     } finally {
+//       setIsLoading(false);
+//     }
+//   };
+
+//   return (
+//     <main className="flex-1 overflow-y-auto mt-14 md:mt-0 ">
+//       <div className="max-w-auto mx-auto space-y-6">
+//         <div className="flex flex-col gap-4">
+//           <Breadcrumb>
+//             <BreadcrumbList>
+//               <BreadcrumbItem>
+//                 <BreadcrumbLink href="/">Dashboard</BreadcrumbLink>
+//               </BreadcrumbItem>
+//               <BreadcrumbSeparator />
+//               <BreadcrumbItem>
+//                 <BreadcrumbLink href="/orders">Orders</BreadcrumbLink>
+//               </BreadcrumbItem>
+//               <BreadcrumbSeparator />
+//               <BreadcrumbItem>
+//                 <BreadcrumbPage>
+//                   {isEditMode ? "Edit Order" : "Create Order"}
+//                 </BreadcrumbPage>
+//               </BreadcrumbItem>
+//             </BreadcrumbList>
+//           </Breadcrumb>
+
+//           {isLoading && (
+//             <LoadingOverlay
+//               message={isEditMode ? "Updating Order..." : "Creating Order..."}
+//             />
+//           )}
+//           {isFetchingOrder && (
+//             <LoadingOverlay message="Fetching Order Details..." />
+//           )}
+
+//           <div className="flex items-center justify-between">
+//             <div
+//               onClick={() => navigate(-1)}
+//               className="p-2 bg-white rounded-lg border border-slate-200 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer shrink-0 mt-0.5 shadow-xs"
+//             >
+//               <ArrowLeft className="w-4 h-4" />
+//             </div>
+
+//             <div className="flex items-center gap-3">
+//               <button
+//                 onClick={() => setShowPrinterControls(!showPrinterControls)}
+//                 className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs transition-colors shadow-sm ${
+//                   printerConnected
+//                     ? "bg-green-100 text-green-700 hover:bg-green-200"
+//                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+//                 }`}
+//               >
+//                 <Bluetooth
+//                   className={`w-4 h-4 ${
+//                     printerConnected ? "text-green-600" : ""
+//                   }`}
+//                 />
+//                 {printerConnected ? "Connected" : "Connect Printer"}
+//               </button>
+
+//               <button
+//                 onClick={handleSaveOrder}
+//                 disabled={isFetchingOrder || isLoading || isPrinting}
+//                 className="flex items-center gap-2 bg-main text-white px-4 py-2.5 rounded-lg text-xs hover:bg-slate-800 transition-colors shadow-sm disabled:opacity-50"
+//               >
+//                 <Save className="w-4 h-4" />{" "}
+//                 {isLoading
+//                   ? "Saving..."
+//                   : isEditMode
+//                   ? "Update Order"
+//                   : "Save Order"}
+//               </button>
+//             </div>
+//           </div>
+
+//           {showPrinterControls && (
+//             <div className="p-4 rounded-xl border border-slate-200 bg-white shadow-sm">
+//               <div className="flex items-center justify-between">
+//                 <div className="flex items-center gap-3">
+//                   <div
+//                     className={`w-2.5 h-2.5 rounded-full ${
+//                       printerConnected ? "bg-green-500" : "bg-red-500"
+//                     }`}
+//                   />
+//                   <span className="text-sm font-medium">
+//                     Printer Status:{" "}
+//                     {printerConnected ? "Connected" : "Disconnected"}
+//                   </span>
+//                   {printer?.getDeviceName() && (
+//                     <span className="text-sm text-slate-600">
+//                       • {printer.getDeviceName()}
+//                     </span>
+//                   )}
+//                 </div>
+//                 <div className="flex items-center gap-2">
+//                   {!printerConnected ? (
+//                     <button
+//                       onClick={connectPrinter}
+//                       disabled={isConnecting}
+//                       className="flex items-center gap-2 text-sm bg-main text-white px-4 py-2 rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50"
+//                     >
+//                       {isConnecting ? "Connecting..." : "Connect Printer"}
+//                     </button>
+//                   ) : (
+//                     <button
+//                       onClick={disconnectPrinter}
+//                       className="flex items-center gap-2 text-sm bg-red-100 hover:bg-red-200 text-red-600 px-4 py-2 rounded-lg transition-colors"
+//                     >
+//                       <X className="w-4 h-4" />
+//                       Disconnect
+//                     </button>
+//                   )}
+//                 </div>
+//               </div>
+//             </div>
+//           )}
+//         </div>
+
+//         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 -mt-1">
+//           <div className="lg:col-span-1 space-y-4">
+//             <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3 shadow-sm">
+//               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
+//                 Customer Info
+//               </h2>
+//               <div className="pt-2 border-t border-slate-100 space-y-3">
+//                 <div className="space-y-1">
+//                   <label className="text-[11px] uppercase font-bold text-slate-600">
+//                     Full Name
+//                   </label>
+//                   <input
+//                     value={formData.name}
+//                     onChange={(e) =>
+//                       setFormData({ ...formData, name: e.target.value })
+//                     }
+//                     className="w-full p-2.5 text-xs border border-slate-200 bg-slate-50/50 rounded-lg focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none transition-all"
+//                     placeholder="e.g. Juan Weber"
+//                   />
+//                 </div>
+
+//                 <div className="space-y-1">
+//                   <label className="text-[11px] uppercase font-bold text-slate-600">
+//                     Phone
+//                   </label>
+//                   <input
+//                     value={formData.phone}
+//                     onChange={(e) =>
+//                       setFormData({ ...formData, phone: e.target.value })
+//                     }
+//                     className="w-full p-2.5 text-xs border border-slate-200 bg-slate-50/50 rounded-lg focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none transition-all"
+//                     placeholder="09..."
+//                   />
+//                 </div>
+
+//                 <div className="space-y-1">
+//                   <label className="text-[11px] uppercase font-bold text-slate-600">
+//                     City
+//                   </label>
+//                   <input
+//                     value={formData.city}
+//                     onChange={(e) =>
+//                       setFormData({ ...formData, city: e.target.value })
+//                     }
+//                     className="w-full p-2.5 text-xs border border-slate-200 bg-slate-50/50 rounded-lg focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none transition-all"
+//                     placeholder="City"
+//                   />
+//                 </div>
+
+//                 <div className="space-y-1">
+//                   <label className="text-[11px] uppercase font-bold text-slate-600">
+//                     Address
+//                   </label>
+//                   <textarea
+//                     value={formData.address}
+//                     onChange={(e) =>
+//                       setFormData({ ...formData, address: e.target.value })
+//                     }
+//                     rows="3"
+//                     className="w-full p-2.5 text-xs border border-slate-200 bg-slate-50/50 rounded-lg focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none transition-all"
+//                     placeholder="Shipping address..."
+//                   />
+//                 </div>
+//               </div>
+//             </div>
+
+//             <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3 shadow-sm">
+//               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
+//                 Select Product
+//               </h2>
+//               <Popover open={open} onOpenChange={setOpen}>
+//                 <PopoverTrigger asChild>
+//                   <Button
+//                     variant="outline"
+//                     role="combobox"
+//                     aria-expanded={open}
+//                     className="w-full justify-between text-xs h-10 border-slate-200 rounded-lg font-normal bg-slate-50/50 hover:bg-white transition-all"
+//                   >
+//                     {selectedProduct
+//                       ? selectedProduct.name
+//                       : "Search inventory..."}
+//                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+//                   </Button>
+//                 </PopoverTrigger>
+//                 <PopoverContent
+//                   className="w-[var(--radix-popover-trigger-width)] p-0"
+//                   align="start"
+//                 >
+//                   <Command>
+//                     <CommandInput
+//                       placeholder="Search product name..."
+//                       className="h-9 text-xs"
+//                     />
+//                     <CommandList>
+//                       <CommandEmpty className="text-xs p-4 text-center text-slate-500">
+//                         No product found.
+//                       </CommandEmpty>
+//                       <CommandGroup>
+//                         {allProducts.map((product) => (
+//                           <CommandItem
+//                             key={product._id}
+//                             value={product.name}
+//                             onSelect={() => {
+//                               setSelectedProduct(product);
+//                               setOpen(false);
+//                             }}
+//                             className="text-xs py-2 cursor-pointer"
+//                           >
+//                             <Check
+//                               className={cn(
+//                                 "mr-2 h-3 w-3",
+//                                 selectedProduct?._id === product._id
+//                                   ? "opacity-100"
+//                                   : "opacity-0"
+//                               )}
+//                             />
+//                             {product.name}
+//                           </CommandItem>
+//                         ))}
+//                       </CommandGroup>
+//                     </CommandList>
+//                   </Command>
+//                 </PopoverContent>
+//               </Popover>
+//             </div>
+//           </div>
+
+//           <div className="lg:col-span-2 space-y-4">
+//             {selectedProduct && (
+//               <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3 shadow-sm animate-in fade-in slide-in-from-top-1">
+//                 <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
+//                   Choose Variants
+//                 </h2>
+
+//                 <div className="grid grid-cols-2 md:grid-cols-4 pt-2 border-t border-slate-100 gap-2">
+//                   {selectedProduct.variants.map((v) => {
+//                     const isOutOfStock = (v.remaining_stock ?? 0) <= 0;
+
+//                     return (
+//                       <button
+//                         key={v._id}
+//                         type="button"
+//                         disabled={isOutOfStock}
+//                         onClick={() => handleAddVariant(v)}
+//                         className={`p-2 border flex justify-between items-center rounded-lg text-left transition-all group ${
+//                           isOutOfStock
+//                             ? "bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed"
+//                             : "hover:bg-gray-50 active:bg-gray-100/70 border-slate-200 hover:border-slate-900 cursor-pointer"
+//                         }`}
+//                       >
+//                         <div className="min-w-0 flex-1 pr-1">
+//                           <p
+//                             className={`text-[10px] font-bold uppercase tracking-tighter mb-0.5 truncate ${
+//                               isOutOfStock
+//                                 ? "text-slate-400 line-through"
+//                                 : "text-slate-900"
+//                             }`}
+//                           >
+//                             {v.size} / {v.color}
+//                           </p>
+//                           <p
+//                             className={`text-[9px] font-medium ${
+//                               isOutOfStock
+//                                 ? "text-red-500 font-semibold"
+//                                 : "text-slate-500"
+//                             }`}
+//                           >
+//                             {isOutOfStock
+//                               ? "❌ Out of stock"
+//                               : `${v.remaining_stock} items`}
+//                           </p>
+//                         </div>
+//                         <p
+//                           className={`text-xs font-bold whitespace-nowrap ${
+//                             isOutOfStock ? "text-slate-400" : "text-slate-900"
+//                           }`}
+//                         >
+//                           {v.price}Ks
+//                         </p>
+//                       </button>
+//                     );
+//                   })}
+//                 </div>
+//               </div>
+//             )}
+
+//             <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-4 shadow-sm">
+//               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+//                 <div className="flex items-center gap-2">
+//                   <ShoppingBag className="w-4 h-4 text-slate-800" />
+//                   <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
+//                     Order items
+//                   </h2>
+//                 </div>
+//               </div>
+
+//               <div className="space-y-3 max-h-[400px] overflow-y-auto pr-1">
+//                 {formData.items.length > 0 ? (
+//                   formData.items.map((item, index) => (
+//                     <div
+//                       key={index}
+//                       className="group p-3 rounded-xl border border-slate-100 bg-white hover:border-slate-200 shadow-xs transition-all"
+//                     >
+//                       <div className="flex gap-3 items-center">
+//                         <div className="relative shrink-0">
+//                           <img
+//                             src={
+//                               item.image ||
+//                               "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=1000&auto=format&fit=crop"
+//                             }
+//                             className="w-12 h-12 rounded-lg object-cover bg-slate-50 border border-slate-100"
+//                             alt={item.name}
+//                           />
+//                         </div>
+
+//                         <div className="flex-1 flex flex-col justify-between min-w-0">
+//                           <div className="flex justify-between items-start gap-2">
+//                             <div className="min-w-0">
+//                               <h3 className="text-xs font-bold text-slate-800 truncate tracking-tight">
+//                                 {item.name}
+//                               </h3>
+//                               <div className="flex items-center gap-2 mt-0.5">
+//                                 <span className="text-[9px] font-bold text-slate-500 uppercase">
+//                                   Size: {item.size} / Color: {item.color}
+//                                 </span>
+//                                 <span className="text-[9px] text-slate-400 font-medium">
+//                                   ({item.price} Ks/unit)
+//                                 </span>
+//                               </div>
+//                             </div>
+
+//                             <div className="text-right flex-shrink-0">
+//                               <p className="text-xs font-bold text-slate-900">
+//                                 {(item.price * item.quantity).toLocaleString()}{" "}
+//                                 Ks
+//                               </p>
+//                             </div>
+//                           </div>
+
+//                           <div className="flex items-center justify-between mt-2.5">
+//                             <div className="flex items-center bg-slate-50 rounded-md p-0.5 border border-slate-100">
+//                               <button
+//                                 type="button"
+//                                 onClick={() => updateQty(index, -1)}
+//                                 className="w-5 h-5 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-white rounded transition-all"
+//                               >
+//                                 <Minus className="w-2.5 h-2.5" />
+//                               </button>
+//                               <span className="w-7 text-center text-[11px] font-bold text-slate-700">
+//                                 {item.quantity}
+//                               </span>
+//                               <button
+//                                 type="button"
+//                                 onClick={() => updateQty(index, 1)}
+//                                 className="w-5 h-5 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-white rounded transition-all"
+//                               >
+//                                 <Plus className="w-2.5 h-2.5" />
+//                               </button>
+//                             </div>
+
+//                             <button
+//                               type="button"
+//                               onClick={() => removeItem(index)}
+//                               className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors"
+//                             >
+//                               <Trash2 className="w-3.5 h-3.5" />
+//                             </button>
+//                           </div>
+//                         </div>
+//                       </div>
+//                     </div>
+//                   ))
+//                 ) : (
+//                   <div className="py-10 flex flex-col items-center justify-center border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+//                     <div className="p-2.5 bg-slate-100 rounded-full mb-2">
+//                       <ShoppingBag className="w-5 h-5 text-slate-300" />
+//                     </div>
+//                     <p className="text-xs text-slate-400 italic">
+//                       Your order manifest is empty.
+//                     </p>
+//                   </div>
+//                 )}
+//               </div>
+//             </div>
+
+//             <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3 shadow-sm">
+//               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
+//                 Payment Info
+//               </h2>
+
+//               <div className="space-y-3 pt-2 border-t border-slate-100">
+//                 <div className="space-y-1">
+//                   <label className="text-[11px] uppercase font-bold text-slate-600">
+//                     Royal Order Number
+//                   </label>
+//                   <input
+//                     value={formData.royal_order_number}
+//                     onChange={(e) =>
+//                       setFormData({
+//                         ...formData,
+//                         royal_order_number: e.target.value,
+//                       })
+//                     }
+//                     className="w-full p-2.5 text-xs border border-slate-200 bg-slate-50/50 rounded-lg focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none transition-all"
+//                     placeholder="e.g. R0000000"
+//                   />
+//                 </div>
+
+//                 <div className="space-y-1">
+//                   <label className="text-[11px] uppercase font-bold text-slate-600">
+//                     Platform
+//                   </label>
+//                   <Select
+//                     onValueChange={(value) =>
+//                       setFormData({ ...formData, platform: value })
+//                     }
+//                     value={formData.platform}
+//                   >
+//                     <SelectTrigger className="w-full h-10 text-xs border border-slate-200 rounded-lg bg-slate-50/50 focus:bg-white transition-all">
+//                       <SelectValue placeholder="Select Method" />
+//                     </SelectTrigger>
+//                     <SelectContent>
+//                       <SelectItem value="tiktok" className="text-xs">
+//                         Tiktok
+//                       </SelectItem>
+//                       <SelectItem value="viber" className="text-xs">
+//                         Viber
+//                       </SelectItem>
+//                       <SelectItem value="telegram" className="text-xs">
+//                         Telegram
+//                       </SelectItem>
+//                       <SelectItem value="facebook" className="text-xs">
+//                         Facebook
+//                       </SelectItem>
+//                       <SelectItem value="other" className="text-xs">
+//                         Other
+//                       </SelectItem>
+//                     </SelectContent>
+//                   </Select>
+//                 </div>
+
+//                 <div className="space-y-1">
+//                   <label className="text-[11px] uppercase font-bold text-slate-600">
+//                     Payment Method
+//                   </label>
+//                   <Select
+//                     onValueChange={(value) =>
+//                       setFormData({ ...formData, payment_method: value })
+//                     }
+//                     value={formData.payment_method}
+//                   >
+//                     <SelectTrigger className="w-full h-10 text-xs border border-slate-200 rounded-lg bg-slate-50/50 focus:bg-white transition-all">
+//                       <SelectValue placeholder="Select Method" />
+//                     </SelectTrigger>
+//                     <SelectContent>
+//                       <SelectItem value="cash" className="text-xs">
+//                         Cash on Delivery
+//                       </SelectItem>
+//                       <SelectItem value="kpay" className="text-xs">
+//                         KPay
+//                       </SelectItem>
+//                       <SelectItem value="wave" className="text-xs">
+//                         Wave Pay
+//                       </SelectItem>
+//                       <SelectItem value="banking" className="text-xs">
+//                         Mobile Banking
+//                       </SelectItem>
+//                     </SelectContent>
+//                   </Select>
+//                 </div>
+
+//                 <div className="space-y-1">
+//                   <label className="text-[11px] uppercase font-bold text-slate-600">
+//                     Payment Status
+//                   </label>
+//                   <Select
+//                     onValueChange={(value) =>
+//                       setFormData({ ...formData, payment_status: value })
+//                     }
+//                     value={formData.payment_status}
+//                   >
+//                     <SelectTrigger className="w-full h-10 text-xs border border-slate-200 rounded-lg bg-slate-50/50 focus:bg-white transition-all">
+//                       <SelectValue placeholder="Select Status" />
+//                     </SelectTrigger>
+//                     <SelectContent>
+//                       <SelectItem value="paid" className="text-xs">
+//                         Paid
+//                       </SelectItem>
+//                       <SelectItem value="unpaid" className="text-xs">
+//                         Unpaid
+//                       </SelectItem>
+//                     </SelectContent>
+//                   </Select>
+//                 </div>
+
+//                 <div className="space-y-1">
+//                   <label className="text-[11px] uppercase font-bold text-slate-600">
+//                     Order Status
+//                   </label>
+//                   <Select
+//                     onValueChange={(value) =>
+//                       setFormData({ ...formData, status: value })
+//                     }
+//                     value={formData.status}
+//                   >
+//                     <SelectTrigger className="w-full h-10 text-xs border border-slate-200 rounded-lg bg-slate-50/50 focus:bg-white transition-all">
+//                       <SelectValue placeholder="Select Status" />
+//                     </SelectTrigger>
+//                     <SelectContent>
+//                       <SelectItem value="pending" className="text-xs">
+//                         Pending
+//                       </SelectItem>
+//                       <SelectItem value="delivered" className="text-xs">
+//                         Delivered
+//                       </SelectItem>
+//                       <SelectItem value="cancelled" className="text-xs">
+//                         Cancelled
+//                       </SelectItem>
+//                     </SelectContent>
+//                   </Select>
+//                 </div>
+//               </div>
+//             </div>
+
+//             <div className="p-4 rounded-xl border border-slate-200 bg-white shadow-sm">
+//               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 mb-3">
+//                 Order Summary
+//               </h2>
+
+//               <div className="pt-3 border-t border-slate-100 space-y-2.5 text-xs">
+//                 <div className="flex justify-between items-start">
+//                   <span className="text-slate-400 font-medium">Customer</span>
+//                   <span className="text-slate-800 font-semibold truncate max-w-[180px]">
+//                     {formData.name || "Not entered"}
+//                   </span>
+//                 </div>
+
+//                 <div className="flex justify-between items-center">
+//                   <span className="text-slate-400 font-medium">Contact</span>
+//                   <span className="text-slate-800 font-semibold">
+//                     {formData.phone || "—"}
+//                   </span>
+//                 </div>
+
+//                 <div className="flex justify-between items-start">
+//                   <span className="text-slate-400 font-medium">Ship To</span>
+//                   <span className="text-slate-800 font-semibold truncate max-w-[180px] leading-tight text-right">
+//                     {formData.address
+//                       ? `${formData.city ? formData.city + ", " : ""}${
+//                           formData.address
+//                         }`
+//                       : "No address provided"}
+//                   </span>
+//                 </div>
+
+//                 <div className="flex justify-between items-center">
+//                   <span className="text-slate-400 font-medium">
+//                     Royal Number
+//                   </span>
+//                   <span className="text-slate-800 font-semibold uppercase">
+//                     {formData.royal_order_number || "Not entered"}
+//                   </span>
+//                 </div>
+
+//                 <div className="flex justify-between items-center">
+//                   <span className="text-slate-400 font-medium">
+//                     Payment Method
+//                   </span>
+//                   <span className="text-slate-800 font-semibold uppercase">
+//                     {formData.payment_method}
+//                   </span>
+//                 </div>
+
+//                 <div className="flex justify-between items-center">
+//                   <span className="text-slate-400 font-medium">
+//                     Payment Status
+//                   </span>
+//                   <span className="text-slate-800 font-semibold uppercase">
+//                     {formData.payment_status}
+//                   </span>
+//                 </div>
+
+//                 <div className="flex justify-between items-center pt-2 border-t border-slate-100">
+//                   <span className="text-slate-400 font-medium">Subtotal</span>
+//                   <span className="text-slate-800 font-bold">
+//                     {totalAmount.toLocaleString()} Ks
+//                   </span>
+//                 </div>
+
+//                 <div className="flex justify-between items-center">
+//                   <span className="text-slate-400 font-medium">
+//                     Service Fee
+//                   </span>
+//                   <span className="text-green-600 font-semibold">Free</span>
+//                 </div>
+
+//                 <div className="flex justify-between items-center pt-3 mt-2 border-t border-slate-900 border-dashed">
+//                   <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+//                     Total Payable
+//                   </span>
+//                   <span className="text-xl font-bold text-slate-900 tracking-tight">
+//                     {totalAmount.toLocaleString()} Ks
+//                   </span>
+//                 </div>
+//               </div>
+//             </div>
+//           </div>
+//         </div>
+//       </div>
+//     </main>
+//   );
+// }
+
+// export default CreateOrEditOrder;
+
+
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -48,342 +1459,7 @@ import customToast from "../../../components/customToast";
 import { ProductService } from "../../../services/PostService";
 import { OrderService } from "../../../services/OrderService";
 import LoadingOverlay from "../../../components/Loading";
-
-class BluetoothPrinterService {
-  static instance = null;
-
-  constructor() {
-    if (BluetoothPrinterService.instance) {
-      return BluetoothPrinterService.instance;
-    }
-
-    this.device = null;
-    this.server = null;
-    this.characteristic = null;
-    this.isConnected = false;
-    this.deviceName = null;
-
-    BluetoothPrinterService.instance = this;
-  }
-
-  static getInstance() {
-    if (!BluetoothPrinterService.instance) {
-      BluetoothPrinterService.instance = new BluetoothPrinterService();
-    }
-    return BluetoothPrinterService.instance;
-  }
-
-  async requestDevice() {
-    try {
-      if (!navigator.bluetooth) {
-        throw new Error("Web Bluetooth is not supported in this browser");
-      }
-
-      const device = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: [
-          "000018f0-0000-1000-8000-00805f9b34fb",
-          "000018f1-0000-1000-8000-00805f9b34fb",
-        ],
-      });
-
-      return device;
-    } catch (error) {
-      console.error("Request device error:", error);
-      throw error;
-    }
-  }
-
-  async connectToDevice(device) {
-    try {
-      if (!device) {
-        throw new Error("No device selected");
-      }
-
-      this.device = device;
-      this.deviceName = device.name || "Printer";
-
-      if (device.gatt && device.gatt.connected) {
-        this.isConnected = true;
-        return true;
-      }
-
-      this.server = await this.device.gatt.connect();
-
-      let service = null;
-      try {
-        service = await this.server.getPrimaryService(
-          "000018f0-0000-1000-8000-00805f9b34fb"
-        );
-      } catch (e) {
-        const services = await this.server.getPrimaryServices();
-        for (const s of services) {
-          const characteristics = await s.getCharacteristics();
-          for (const c of characteristics) {
-            if (c.properties.write || c.properties.writeWithoutResponse) {
-              service = s;
-              break;
-            }
-          }
-          if (service) break;
-        }
-      }
-
-      if (!service) {
-        throw new Error("No printer service found");
-      }
-
-      let char = null;
-      try {
-        char = await service.getCharacteristic(
-          "00002af1-0000-1000-8000-00805f9b34fb"
-        );
-      } catch (e) {
-        try {
-          char = await service.getCharacteristic(
-            "00002af0-0000-1000-8000-00805f9b34fb"
-          );
-        } catch (e2) {
-          const characteristics = await service.getCharacteristics();
-          for (const c of characteristics) {
-            if (c.properties.write || c.properties.writeWithoutResponse) {
-              char = c;
-              break;
-            }
-          }
-        }
-      }
-
-      if (!char) {
-        throw new Error("No writable characteristic found");
-      }
-
-      this.characteristic = char;
-      this.isConnected = true;
-
-      await this.initializePrinter();
-
-      return true;
-    } catch (error) {
-      console.error("Connection error:", error);
-      this.isConnected = false;
-      throw error;
-    }
-  }
-
-  async initializePrinter() {
-    try {
-      const initCommands = new Uint8Array([
-        0x1b, 0x40, 0x1b, 0x33, 0x18, 0x1b, 0x61, 0x00, 0x1b, 0x74, 0x11, 0x1b,
-        0x21, 0x11,
-      ]);
-      await this.characteristic.writeValue(initCommands);
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    } catch (error) {
-      console.error("Printer initialization error:", error);
-    }
-  }
-
-  // Helper to convert HTML5 canvas image context into ESC/POS raster bit image commands (GS v 0)
-  convertCanvasToEscPos(canvas) {
-    const ctx = canvas.getContext("2d");
-    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const data = imgData.data;
-
-    const widthBytes = Math.ceil(canvas.width / 8);
-    const escPosData = [];
-
-    // ESC/POS Command: GS v 0 m xL xH yL yH
-    escPosData.push(
-      0x1d,
-      0x76,
-      0x30,
-      0,
-      widthBytes & 0xff,
-      (widthBytes >> 8) & 0xff,
-      canvas.height & 0xff,
-      (canvas.height >> 8) & 0xff
-    );
-
-    for (let y = 0; y < canvas.height; y++) {
-      for (let x = 0; x < widthBytes; x++) {
-        let byte = 0;
-        for (let bit = 0; bit < 8; bit++) {
-          const pixelX = x * 8 + bit;
-          if (pixelX < canvas.width) {
-            const pixelIndex = (y * canvas.width + pixelX) * 4;
-            const isBlack = data[pixelIndex] < 128; // Simple thresholding
-            if (isBlack) {
-              byte |= 1 << (7 - bit);
-            }
-          }
-        }
-        escPosData.push(byte);
-      }
-    }
-    return new Uint8Array(escPosData);
-  }
-
-  // Generate receipt as canvas image with large text
-  generateReceiptCanvas(orderData) {
-    const canvas = document.createElement("canvas");
-    canvas.width = 384; // 58mm width
-    canvas.height = 400; // Increased height for Myanmar text
-
-    const ctx = canvas.getContext("2d");
-
-    // Clear Canvas to Pure White
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#000000";
-
-    const fontPrimary = '"Pyidaungsu", "Myanmar3", "Segoe UI", sans-serif';
-    ctx.textAlign = "center";
-
-    // Title - Shop Name (BIG & BOLD)
-    ctx.font = `bold 32px ${fontPrimary}`;
-    ctx.fillText("Z Collection", 192, 50);
-
-    // Divider line
-    ctx.font = `bold 16px ${fontPrimary}`;
-    ctx.fillText("=========================", 192, 80);
-
-    // Customer Name
-    ctx.font = `bold 22px ${fontPrimary}`;
-    ctx.fillText(`အမည် - ${orderData.name || "N/A"}`, 192, 120);
-
-    // Phone
-    ctx.font = `bold 22px ${fontPrimary}`;
-    ctx.fillText(`ဖုန်း - ${orderData.phone || "N/A"}`, 192, 160);
-
-    
-    ctx.font = `bold 22px ${fontPrimary}`;
-    const address = `လိပ်စာ - ${orderData.address}၊ ${orderData.city || ""}`;
-    const maxWidth = 340;
-    let lines = [];
-    let currentLine = "";
-
-    for (let char of address) {
-      const testLine = currentLine + char;
-      const metrics = ctx.measureText(testLine);
-      if (metrics.width > maxWidth && currentLine.length > 0) {
-        lines.push(currentLine);
-        currentLine = char;
-      } else {
-        currentLine = testLine;
-      }
-    }
-    if (currentLine) lines.push(currentLine);
-
-    let yPos = 200;
-    lines.forEach((line, index) => {
-      ctx.fillText(line, 192, yPos + index * 28);
-    });
-    const summaryY = 200 + lines.length * 28 + 30;
-    ctx.font = `bold 20px ${fontPrimary}`;
-    ctx.fillText("-------------------------", 192, summaryY);
-
-    // const summaryY = 140 + (lines.length * 28) + 30;
-    // ctx.font = `bold 16px ${fontPrimary}`;
-    // ctx.fillText("-------------------------", 192, summaryY);
-
-    // ctx.font = `bold 14px ${fontPrimary}`;
-    // ctx.fillText(`Payment: ${orderData.payment_method || "cash"}`, 192, summaryY + 65);
-    // ctx.fillText(`Status: ${orderData.payment_status || "unpaid"}`, 192, summaryY + 90);
-
-    return canvas;
-  }
-
-  async printReceiptWithCanvas(orderData) {
-    if (!this.isConnected || !this.characteristic) {
-      throw new Error("Printer not connected");
-    }
-
-    try {
-      // Generate canvas with receipt data
-      const canvas = this.generateReceiptCanvas(orderData);
-
-      // Convert canvas to ESC/POS image commands
-      const imageBuffer = this.convertCanvasToEscPos(canvas);
-
-      // Send image data in chunks
-      const CHUNK_SIZE = 128;
-      for (let i = 0; i < imageBuffer.length; i += CHUNK_SIZE) {
-        const chunk = imageBuffer.slice(i, i + CHUNK_SIZE);
-        await this.characteristic.writeValue(chunk);
-        await new Promise((resolve) => setTimeout(resolve, 25));
-      }
-
-      // Feed and cut commands
-      const feedCommand = new Uint8Array([0x1b, 0x64, 0x04]);
-      await this.characteristic.writeValue(feedCommand);
-      await new Promise((resolve) => setTimeout(resolve, 50));
-
-      return true;
-    } catch (error) {
-      console.error("Print error:", error);
-      throw error;
-    }
-  }
-
-  // Legacy method - kept for backward compatibility but not used
-  async printReceipt(text) {
-    if (!this.isConnected || !this.characteristic) {
-      throw new Error("Printer not connected");
-    }
-
-    try {
-      const encoder = new TextEncoder();
-      const data = encoder.encode(text);
-
-      const chunkSize = 100;
-      for (let i = 0; i < data.length; i += chunkSize) {
-        const chunk = data.slice(i, Math.min(i + chunkSize, data.length));
-        await this.characteristic.writeValue(chunk);
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
-
-      const feedCommands = new Uint8Array([0x1b, 0x64, 0x03]);
-      await this.characteristic.writeValue(feedCommands);
-
-      return true;
-    } catch (error) {
-      console.error("Print error:", error);
-      throw error;
-    }
-  }
-
-  disconnect() {
-    if (this.device && this.device.gatt) {
-      try {
-        this.device.gatt.disconnect();
-      } catch (e) {
-        console.error("Disconnect error:", e);
-      }
-    }
-    this.isConnected = false;
-    this.device = null;
-    this.server = null;
-    this.characteristic = null;
-    this.deviceName = null;
-  }
-
-  getDeviceName() {
-    return this.deviceName;
-  }
-
-  isPrinterConnected() {
-    return this.isConnected;
-  }
-}
-
-// RecipeGenerator is no longer needed for canvas printing, but kept for compatibility
-class RecipeGenerator {
-  static generateReceipt(orderData) {
-    // This method is deprecated - using canvas method instead
-    return "Using canvas-based printing...";
-  }
-}
+import BluetoothPrinterService from "../services/BluetoothPrinterService";
 
 function CreateOrEditOrder() {
   const navigate = useNavigate();
@@ -396,7 +1472,7 @@ function CreateOrEditOrder() {
   const [isLoading, setIsLoading] = useState(false);
   const [isFetchingOrder, setIsFetchingOrder] = useState(false);
 
-  // Bluetooth state - using singleton
+  // Bluetooth state - using shared singleton
   const [printer] = useState(() => BluetoothPrinterService.getInstance());
   const [isPrinting, setIsPrinting] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
@@ -625,11 +1701,10 @@ function CreateOrEditOrder() {
   const connectPrinter = async () => {
     setIsConnecting(true);
     try {
-      const printerService = BluetoothPrinterService.getInstance();
-      const device = await printerService.requestDevice();
+      const device = await printer.requestDevice();
 
       if (device) {
-        await printerService.connectToDevice(device);
+        await printer.connectToDevice(device);
         setPrinterConnected(true);
         customToast.success(
           "Connected",
@@ -653,9 +1728,7 @@ function CreateOrEditOrder() {
   };
 
   const printReceipt = async (orderData) => {
-    const printerService = BluetoothPrinterService.getInstance();
-
-    if (!printerService.isPrinterConnected()) {
+    if (!printer.isPrinterConnected()) {
       customToast.success(
         "Connect Printer",
         "Please connect to a Bluetooth printer first."
@@ -666,8 +1739,7 @@ function CreateOrEditOrder() {
 
     setIsPrinting(true);
     try {
-      // Use the new canvas-based printing method
-      await printerService.printReceiptWithCanvas(orderData);
+      await printer.printReceiptWithCanvas(orderData);
       customToast.success("Success", "Receipt printed successfully!");
       return true;
     } catch (error) {
@@ -1409,3 +2481,5 @@ function CreateOrEditOrder() {
 }
 
 export default CreateOrEditOrder;
+
+
