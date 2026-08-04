@@ -318,11 +318,11 @@ function CreateOrEditOrder() {
 
   const printReceipt = async (orderData) => {
     if (!printer.isPrinterConnected()) {
-      customToast.success(
-        "Connect Printer",
-        "Please connect to a Bluetooth printer first."
-      );
-      setShowPrinterControls(true);
+      // customToast.success(
+      //   "Connect Printer",
+      //   "Please connect to a Bluetooth printer first."
+      // );
+      // setShowPrinterControls(true);
       return false;
     }
 
@@ -332,8 +332,7 @@ function CreateOrEditOrder() {
       customToast.success("Success", "Receipt printed successfully!");
       return true;
     } catch (error) {
-      console.error("Print error:", error);
-      customToast.error("Print Failed", error.message);
+       
       return false;
     } finally {
       setIsPrinting(false);

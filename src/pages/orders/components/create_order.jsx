@@ -1728,14 +1728,11 @@ function CreateOrEditOrder() {
   };
 
   const printReceipt = async (orderData) => {
-    if (!printer.isPrinterConnected()) {
-      customToast.success(
-        "Connect Printer",
-        "Please connect to a Bluetooth printer first."
-      );
-      setShowPrinterControls(true);
-      return false;
-    }
+    // if (!printer.isPrinterConnected()) {
+     
+    //   setShowPrinterControls(true);
+    //   return false;
+    // }
 
     setIsPrinting(true);
     try {
