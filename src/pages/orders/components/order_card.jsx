@@ -1,6 +1,15 @@
 // components/order_card.jsx
 import React, { useState } from "react";
-import { ShoppingBag, ChevronDown, Edit3, Trash2, Eye, RefreshCcw, ArrowRightLeftIcon } from "lucide-react";
+import {
+  ShoppingBag,
+  ChevronDown,
+  Edit3,
+  Trash2,
+  Eye,
+  RefreshCcw,
+  ArrowRightLeftIcon,
+  Package,
+} from "lucide-react";
 import { format, isValid, set } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { DeleteAccountConfirmation } from "../../../components/admin/Dialogs/deleteAccount";
@@ -16,7 +25,7 @@ export default function OrderCard({
 }) {
   const [isDeleteShow, setIsDeleteShow] = useState(false);
   const userData = JSON.parse(localStorage.getItem("userData"));
-  const [open,setOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const isPermission = userData?.role == "admin";
   const handleDelete = async () => {
@@ -44,7 +53,7 @@ export default function OrderCard({
       color: "text-amber-500 bg-amber-50/60 border-amber-100",
     },
     delivered: {
-      label: "InProgress",
+      label: "Delivered",
       color: "text-sky-500 bg-sky-50/60 border-sky-100",
     },
     cancelled: {
@@ -166,15 +175,28 @@ export default function OrderCard({
             </span>
 
             <div className="flex items-center gap-1">
-            
-              
-            <button
+
+            {/* <button
+                type="button"
+                title="Manage Stock"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen(!open);
+                  setSelectedOrder(order);
+                }}
+                className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors cursor-pointer"
+              >
+                <Package className="w-3.5 h-3.5" />
+              </button> */}
+
+
+              <button
                 type="button"
                 title="Edit Order"
                 onClick={(e) => {
                   e.stopPropagation();
-                 setOpen(!open)
-                 setSelectedOrder(order);
+                  setOpen(!open);
+                  setSelectedOrder(order);
                 }}
                 className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors cursor-pointer"
               >
@@ -209,16 +231,16 @@ export default function OrderCard({
       </div>
 
       <UpdateStatusDialog
-  isOpen={open}
-  handleClose={() => setOpen(false)}
-  order={selectedOrder}
-  onUpdate={async (data) => {
-    console.log(data);
-    await OrderService().updateOrderStatus(selectedOrder._id, data);
-    refresh();
-    customToast.success("Update Success")
-  }}
-/>
+        isOpen={open}
+        handleClose={() => setOpen(false)}
+        order={selectedOrder}
+        onUpdate={async (data) => {
+          console.log(data);
+          await OrderService().updateOrderStatus(selectedOrder._id, data);
+          refresh();
+          customToast.success("Update Success");
+        }}
+      />
     </div>
   );
 }

@@ -1,3 +1,6 @@
+ 
+
+
 import React, { useEffect, useState } from "react";
 import {
   Dialog,
@@ -48,21 +51,31 @@ export function ProductVariantDialog({
   const [isLoading, setIsLoading] = useState(false);
   const [tier, setTier] = useState({ min_qty: "", price: "" });
 
+  // Keep track of the original initial stock loaded from database for editing
+  const [baseInitialStock, setBaseInitialStock] = useState(0);
+  const [baseRemainingStock, setBaseRemainingStock] = useState(0);
+
   useEffect(() => {
     if (isOpen) {
       if (type === "edit" && variantData) {
-        const currentStock =
-          variantData.remaining_stock ?? variantData.initial_stock ?? "";
+        const initial = variantData.initial_stock ?? 0;
+        const remaining = variantData.remaining_stock ?? initial;
+        
+        setBaseInitialStock(initial);
+        setBaseRemainingStock(remaining);
+
         setFormData({
           size: variantData.size || "",
           color: variantData.color || "",
           price: variantData.price || "",
-          initial_stock: variantData.initial_stock ?? currentStock,
-          remaining_stock: currentStock,
+          initial_stock: initial,
+          remaining_stock: remaining,
           initial_price: variantData.initial_price || "",
           wholesale_prices: variantData.wholesale_prices || [],
         });
       } else {
+        setBaseInitialStock(0);
+        setBaseRemainingStock(0);
         setFormData({
           size: "",
           color: "",
@@ -78,11 +91,25 @@ export function ProductVariantDialog({
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
+    
     setFormData((prev) => {
       const updatedData = { ...prev, [name]: value };
-      if (type === "create" && name === "remaining_stock") {
-        updatedData.initial_stock = value;
+
+      if (name === "initial_stock") {
+        const newInitial = Number(value) || 0;
+
+        if (type === "create") {
+          // In create mode, remaining stock automatically matches initial stock
+          updatedData.remaining_stock = value;
+        } else if (type === "edit") {
+          // In edit mode, calculate the difference (delta) added/removed from the initial stock
+          const diff = newInitial - baseInitialStock;
+          const calculatedRemaining = baseRemainingStock + diff;
+          // Ensure remaining stock doesn't drop below 0
+          updatedData.remaining_stock = Math.max(0, calculatedRemaining);
+        }
       }
+
       return updatedData;
     });
   };
@@ -147,7 +174,7 @@ export function ProductVariantDialog({
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[425px] rounded-3xl p-0 overflow-hidden border-none shadow-2xl">
         <form onSubmit={handleSave}>
-          <DialogHeader className=" p-6 py-3 text-white">
+          <DialogHeader className="p-6 py-3 text-white">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-black/10 rounded-full">
                 {type === "edit" ? (
@@ -162,7 +189,7 @@ export function ProductVariantDialog({
             </div>
           </DialogHeader>
 
-          <div className="p-4 space-y-5 bg-white">
+          <div className="p-4 space-y-5 bg-white max-h-[70vh] overflow-y-auto">
             {/* Size & Color Grid */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -177,11 +204,11 @@ export function ProductVariantDialog({
                       setFormData((prev) => ({ ...prev, size: value }))
                     }
                   >
-                    <SelectTrigger className="pl-10 w-48 h-11 border-slate-200 rounded-xl text-sm">
+                    <SelectTrigger className="pl-10 w-full h-11 border-slate-200 rounded-xl text-sm">
                       <SelectValue placeholder="Select" />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl">
-                    <SelectItem value="Free">Free</SelectItem>
+                      <SelectItem value="Free">Free</SelectItem>
                       <SelectItem value="XS">XS</SelectItem>
                       <SelectItem value="S">S</SelectItem>
                       <SelectItem value="M">M</SelectItem>
@@ -208,20 +235,40 @@ export function ProductVariantDialog({
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-[11px] uppercase font-bold text-slate-500 ml-1">
-                {type === "edit" ? "Remaining Stock" : "Initial Stock"}
-              </Label>
-              <div className="relative">
-                <Package className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
-                <Input
-                  name="remaining_stock"
-                  placeholder="Eg : 12"
-                  type="number"
-                  value={formData.remaining_stock}
-                  onChange={handleInputChange}
-                  className="pl-10 h-10 border-slate-200 text-xs rounded-xl"
-                />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-[11px] uppercase font-bold text-slate-500 ml-1">
+                  Initial Stock
+                </Label>
+                <div className="relative">
+                  <Package className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
+                  <Input
+                    name="initial_stock"
+                    placeholder="Eg : 20"
+                    type="number"
+                    value={formData.initial_stock}
+                    onChange={handleInputChange}
+                    className="pl-10 h-10 border-slate-200 text-xs rounded-xl"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-[11px] uppercase font-bold text-slate-500 ml-1">
+                  Remaining Stock
+                </Label>
+                <div className="relative">
+                  <Package className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
+                  <Input
+                    name="remaining_stock"
+                    placeholder="Eg : 5"
+                    type="number"
+                    value={formData.remaining_stock}
+                    onChange={handleInputChange}
+                    disabled={type === "edit"} // Keep it automatic or enable if you want manual control
+                    className="pl-10 h-10 border-slate-200 text-xs rounded-xl bg-slate-50 text-slate-700 font-semibold"
+                  />
+                </div>
               </div>
             </div>
 
@@ -259,6 +306,7 @@ export function ProductVariantDialog({
               </div>
             </div>
 
+            {/* Wholesale Pricing Section with Display */}
             <div className="space-y-2">
               <Label className="text-[11px] uppercase font-bold text-slate-500 ml-1">
                 Wholesale Pricing
@@ -288,17 +336,17 @@ export function ProductVariantDialog({
                 {formData.wholesale_prices.map((t, i) => (
                   <div
                     key={i}
-                    className="flex justify-between text-xs bg-slate-50 p-2 rounded"
+                    className="flex justify-between items-center text-xs bg-slate-50 p-2 rounded-xl border border-slate-100"
                   >
-                    <span>
-                      {t.min_qty}+ → {t.price} MMK
+                    <span className="font-medium text-slate-700">
+                      Min Qty: {t.min_qty}+ → <strong className="text-blue-600">{t.price.toLocaleString()} MMK</strong>
                     </span>
                     <button
                       type="button"
                       onClick={() => removeTier(i)}
-                      className="text-red-500"
+                      className="text-red-500 hover:text-red-700"
                     >
-                      <Trash  className=" size-5"/>
+                      <Trash className="w-4 h-4" />
                     </button>
                   </div>
                 ))}
@@ -306,7 +354,7 @@ export function ProductVariantDialog({
             </div>
           </div>
 
-          <DialogFooter className="p-6 pt-2 bg-white">
+          <DialogFooter className="p-6 pt-2 bg-white border-t border-slate-50">
             <Button
               type="button"
               variant="ghost"
@@ -334,3 +382,5 @@ export function ProductVariantDialog({
     </Dialog>
   );
 }
+
+export default ProductVariantDialog;

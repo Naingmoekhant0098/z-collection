@@ -1,3 +1,5 @@
+ 
+
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -8,7 +10,15 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "../../../components/ui/breadcrumb";
-import { ArrowLeft, Plus, Trash2, Edit3, Save, Banknote } from "lucide-react";
+import {
+  ArrowLeft,
+  Plus,
+  Trash2,
+  Edit3,
+  Save,
+  Banknote,
+  Package,
+} from "lucide-react";
 import { ProductVariantDialog } from "./create_varient";
 import { ProductService } from "../../../services/PostService";
 import { CategoryService } from "../../../services/BannerService";
@@ -17,6 +27,15 @@ import customToast from "../../../components/customToast";
 import { Input } from "../../../components/ui/input";
 import { UserService } from "../../../services/UserService";
 import { Switch } from "../../../components/ui/switch";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 
 function ProductForm() {
   const navigate = useNavigate();
@@ -27,6 +46,11 @@ function ProductForm() {
   const [dialogMode, setDialogMode] = useState("create");
   const [editingVariantIndex, setEditingVariantIndex] = useState(null);
   const [selectedVariantData, setSelectedVariantData] = useState(null);
+
+  // States for Add Stock Modal
+  const [isAddStockOpen, setIsAddStockOpen] = useState(false);
+  const [stockAddVariantIndex, setStockAddVariantIndex] = useState(null);
+  const [stockToAdd, setStockToAdd] = useState("");
 
   const [isLoading, setIsLoading] = useState(false);
   const [categories, setCategories] = useState([]);
@@ -149,6 +173,42 @@ function ProductForm() {
     setSelectedVariantData(null);
   };
 
+  const handleOpenAddStock = (index) => {
+    setStockAddVariantIndex(index);
+    setStockToAdd("");
+    setIsAddStockOpen(true);
+  };
+
+  const handleConfirmAddStock = () => {
+    const addNum = Number(stockToAdd);
+    if (!addNum || addNum <= 0) {
+      customToast.error(
+        "Invalid Quantity",
+        "Please enter a valid stock amount to add."
+      );
+      return;
+    }
+
+    setFormData((prev) => {
+      const updatedVariants = [...prev.variants];
+      const targetVariant = updatedVariants[stockAddVariantIndex];
+      if (targetVariant) {
+        const currentInitial = targetVariant.initial_stock || 0;
+        const currentRemaining =
+          targetVariant.remaining_stock || currentInitial;
+        updatedVariants[stockAddVariantIndex] = {
+          ...targetVariant,
+          initial_stock: currentInitial + addNum,
+          remaining_stock: currentRemaining + addNum,
+        };
+      }
+      return { ...prev, variants: updatedVariants };
+    });
+
+    customToast.success("Stock Added", `Successfully added ${addNum} units.`);
+    setIsAddStockOpen(false);
+  };
+
   const submitVariant = (variantData) => {
     setFormData((prev) => {
       const updatedVariants = [...prev.variants];
@@ -173,29 +233,6 @@ function ProductForm() {
     });
 
     handleDialogClose();
-  };
-
-  const getVariantEffectivePrice = (variant, qty = 1) => {
-    if (!variant.wholesale_prices?.length) return variant.price || 0;
-
-    const sorted = [...variant.wholesale_prices].sort(
-      (a, b) => a.min_qty - b.min_qty
-    );
-
-    let price = variant.price;
-
-    for (const tier of sorted) {
-      if (qty >= tier.min_qty) {
-        price = tier.price;
-      }
-    }
-
-    return price;
-  };
-
-  const getVariantCost = (variant) => {
-    const stock = variant.initial_stock || variant.remaining_stock || 1;
-    return (formData.total_cost || 0) / stock;
   };
 
   const removeVariant = (index) => {
@@ -525,7 +562,6 @@ function ProductForm() {
                       <th className="px-4 py-3">Size</th>
                       <th className="px-4 py-3">Color</th>
                       <th className="px-4 py-3">Stock</th>
-                      {/* Updates the table header visually depending on mode */}
                       <th className="px-4 py-3">Stock (Remaining)</th>
                       <th className="px-4 py-3 text-right">Sell Price</th>
                       <th className="px-4 py-3 text-center">Est. Profit</th>
@@ -545,15 +581,17 @@ function ProductForm() {
                           {variant.color || "—"}
                         </td>
                         <td className="px-4 py-3">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                              (variant.initial_stock ?? 0) < 5
-                                ? "bg-red-50 text-red-600"
-                                : "bg-slate-100 text-slate-600"
-                            }`}
-                          >
-                            {variant.initial_stock ?? 0} Stocks
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                                (variant.initial_stock ?? 0) < 5
+                                  ? "bg-red-50 text-red-600"
+                                  : "bg-slate-100 text-slate-600"
+                              }`}
+                            >
+                              {variant.initial_stock ?? 0} Stocks
+                            </span>
+                          </div>
                         </td>
 
                         <td className="px-4 py-3">
@@ -581,7 +619,6 @@ function ProductForm() {
                               variant.remaining_stock ??
                               variant.initial_stock ??
                               0;
-                            // Use variant.price based on your previous dialog code
                             const price = variant.price || 0;
                             const estProfit = stock * price;
 
@@ -590,21 +627,35 @@ function ProductForm() {
                         </td>
                         <td className="px-4 py-3 text-center">
                           <div className="flex items-center justify-center gap-1">
-                            <button
+                            <Button
                               type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleOpenAddStock(index)}
+                              className="p-1.5 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all"
+                            >
+                              <Plus className="w-4 h-4" />
+                            </Button>
+
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
                               onClick={() => editVariant(index)}
                               className="p-1.5 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all"
                             >
                               <Edit3 className="w-4 h-4" />
-                            </button>
+                            </Button>
                             {formData.variants.length > 1 && (
-                              <button
+                              <Button
                                 type="button"
+                                variant="outline"
+                                size="sm"
                                 onClick={() => removeVariant(index)}
-                                className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                                className="p-1.5 border-red-400 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                               >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+                                <Trash2 className="w-4 h-4 text-red-600" />
+                              </Button>
                             )}
                           </div>
                         </td>
@@ -617,6 +668,56 @@ function ProductForm() {
           </div>
         </form>
       </div>
+
+      <Dialog open={isAddStockOpen} onOpenChange={setIsAddStockOpen}>
+        <DialogContent className="sm:max-w-[360px] rounded-3xl p-6 bg-white shadow-2xl border-none">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-bold text-slate-800">
+              Increase Stock ({formData.variants[stockAddVariantIndex]?.size} ·{" "}
+              {formData.variants[stockAddVariantIndex]?.color})
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label className="text-[11px] uppercase font-bold text-slate-500">
+                Quantity to Add
+              </Label>
+              <div className="relative">
+                <Package className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
+                <Input
+                  type="number"
+                  placeholder="Enter amount (e.g. 10)"
+                  value={stockToAdd}
+                  onChange={(e) => setStockToAdd(e.target.value)}
+                  className="pl-10 h-10 border-slate-200 text-xs rounded-xl"
+                  autoFocus
+                />
+              </div>
+              <p className="text-[10px] text-slate-400">
+                This will increase both initial and remaining stock for this
+                variant.
+              </p>
+            </div>
+          </div>
+          <DialogFooter className="flex gap-2 pt-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setIsAddStockOpen(false)}
+              className="h-10 rounded-xl w-full"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={handleConfirmAddStock}
+              className="bg-slate-900 text-white hover:bg-slate-800 h-10 text-xs rounded-xl w-full"
+            >
+              Add Stock
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
