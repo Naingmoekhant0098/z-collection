@@ -73,17 +73,7 @@ export function UserTable() {
 
   return (
     <div className=" mt-2 md:mt-0">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink href="/">Dashboards</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>Users</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+ 
 
       <div className="flex flex-row justify-between gap-3 mb-4 mt-5">
         <div className="relative max-w-xs flex-1">

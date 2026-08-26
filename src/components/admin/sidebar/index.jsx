@@ -13,6 +13,7 @@ import {
   Settings2,
   Bell,
   BellRing,
+  Files,
 } from "lucide-react";
 import logo from "../../../assets/images/logo2.png";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -41,6 +42,12 @@ export function Sidebar() {
       icon: LayoutList,
       label: "Orders",
       path: "/orders",
+      isShow: true,
+    },
+    {
+      icon: Files,
+      label: "Report",
+      path: "/report",
       isShow: true,
     },
     { icon: Users, label: "Users", path: "/users", isShow: isPermission },

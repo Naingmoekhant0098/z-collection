@@ -105,7 +105,7 @@ export default function OrderCard({
 
             <div>
               <h4 className="font-bold tracking-wider text-xs text-slate-900 leading-tight">
-                {order?.royal_order_number || orderSlug}
+                {order?.royal_order_number || order.external_deli_number}
               </h4>
               <p className="text-[11px] font-mono font-medium text-slate-400 mt-0.5 uppercase">
                 CREATED DATE {formattedDate}

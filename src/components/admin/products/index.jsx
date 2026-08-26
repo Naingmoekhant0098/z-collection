@@ -106,7 +106,7 @@ export function ProductTable() {
 
   return (
     <div className=" mt-11 md:mt-0">
-      <Breadcrumb className="mb-5">
+      {/* <Breadcrumb className="mb-5">
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink href="/">Dashboard</BreadcrumbLink>
@@ -116,7 +116,7 @@ export function ProductTable() {
             <BreadcrumbPage>Products</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
-      </Breadcrumb>
+      </Breadcrumb> */}
 
       <div className="flex items-center gap-3 justify-between mb-4 ">
         <div className="relative md:max-w-sm">

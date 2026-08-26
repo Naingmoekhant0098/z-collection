@@ -42,6 +42,21 @@ export const OrderService = () => {
       }
     },
 
+    getProductReport: async (params) => {
+      const token = Cookie.get("token");
+
+      const response = await axios.get(
+        `${apiHost}/orders/reports/product`, // Fixed singular path
+        {
+          params: params, // Pass filter query parameters here correctly
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+      console.log(response);
+      return response.data;
+    },
     updateOrderStatus: async (orderId, params) => {
       const token = Cookie.get("token");
       try {

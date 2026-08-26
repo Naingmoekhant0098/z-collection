@@ -20,6 +20,7 @@ import CreateOrEditOrder from "./pages/orders/components/create_order";
 import AdminLayout from "./layout";
 import PreventRoute from "./components/preventRoute";
 import Customer from "./pages/customer/customer";
+import ReportOrder from "./pages/orders/report";
 
 function App() {
   return (
@@ -46,6 +47,7 @@ function App() {
             <Route path="products/:id" element={<ProductDetail />} />
 
             <Route path="orders" element={<Orders />} />
+            <Route path="report" element={<ReportOrder />} />
             <Route path="orders/create" element={<CreateOrEditOrder />} />
             <Route path="orders/edit/:id" element={<CreateOrEditOrder />} />
             <Route path="orders/:id" element={<OrderDetail />} />
