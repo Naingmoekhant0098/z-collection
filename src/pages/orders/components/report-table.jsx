@@ -950,7 +950,7 @@ export function OrderReportTable() {
           <div className="p-4 bg-blue-50/60 rounded-xl border border-blue-100">
 
             <p className="text-xs text-blue-600 font-medium uppercase tracking-wider">
-            Paid & Delivered Order
+            Paid & Delivered  
             </p>
 
             <p className="text-xl font-bold text-blue-700 mt-2">
@@ -968,7 +968,7 @@ export function OrderReportTable() {
           <div className="p-4 bg-rose-50/60 rounded-xl border border-rose-100">
 
             <p className="text-xs text-rose-600 font-medium uppercase tracking-wider">
-              Unpaid & Delivered Order
+              Unpaid & Delivered  
             </p>
 
             <p className="text-xl font-bold text-rose-700 mt-2">
