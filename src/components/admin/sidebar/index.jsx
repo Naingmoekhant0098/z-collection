@@ -48,7 +48,7 @@ export function Sidebar() {
       icon: Files,
       label: "Report",
       path: "/report",
-      isShow: true,
+      isShow: isPermission,
     },
     { icon: Users, label: "Users", path: "/users", isShow: isPermission },
     {
