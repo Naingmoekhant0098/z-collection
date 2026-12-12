@@ -133,7 +133,7 @@ export function SettingsTable() {
                 <div className="bg-gray-50/50 px-4 py-3 font-semibold uppercase text-xs tracking-wider text-gray-600 flex justify-between items-center">
                   <span>{item.key.replace(/_/g, " ")}</span>
                   <Edit 
-                    className="h-3.5 w-3.5 cursor-pointer hover:text-blue-600" 
+                    className="h-3.5 w-3.5 cursor-pointer hover:text-pink-600" 
                     onClick={() => openEditModal(item)} 
                   />
                 </div>

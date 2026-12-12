@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   Table,
   TableBody,
@@ -9,74 +8,57 @@ import {
 } from "../../../../components/ui/table";
 import { Badge } from "../../../../components/ui/badge";
 
+const STATUS_CLS = {
+  delivered: "bg-emerald-50 text-emerald-600 border-emerald-100",
+  pending: "bg-amber-50 text-amber-600 border-amber-100",
+  cancelled: "bg-rose-50 text-rose-600 border-rose-100",
+};
+
 export function RecentOrderTable({ recentOrders = [] }) {
   return (
-    <div className="bg-[#E9EDF3] rounded-3xl p-5 py-4">
-      <div className="mb-1">
-        <h2 className="text-sm font-medium text-gray-700">
-          Recent Orders
-        </h2>
-        <p className="text-xs text-gray-500 mt-1">
-          Latest customer orders and status updates
-        </p>
+    <div className="bg-white rounded-lg border border-slate-200/70 p-4 h-full">
+      <div className="mb-3">
+        <h2 className="text-[12px] font-normal text-slate-700">Recent Orders</h2>
+        <p className="text-[11px] font-normal text-slate-400">Latest customer orders</p>
       </div>
 
-      <div className="rounded-2xl overflow-hidden">
+      <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow className="border-b">
-              <TableHead className="text-[13px]">Order No</TableHead>
-              <TableHead className="text-[13px]">Items</TableHead>
-              <TableHead className="text-[13px]">Amount</TableHead>
-              <TableHead className="text-[13px]">Status</TableHead>
-              <TableHead className="text-[13px]">Date</TableHead>
+            <TableRow className="hover:bg-transparent border-slate-100">
+              <TableHead className="text-[10px] font-normal uppercase tracking-wide text-slate-400">Order No</TableHead>
+              <TableHead className="text-[10px] font-normal uppercase tracking-wide text-slate-400">Items</TableHead>
+              <TableHead className="text-[10px] font-normal uppercase tracking-wide text-slate-400">Amount</TableHead>
+              <TableHead className="text-[10px] font-normal uppercase tracking-wide text-slate-400">Status</TableHead>
+              <TableHead className="text-[10px] font-normal uppercase tracking-wide text-slate-400">Date</TableHead>
             </TableRow>
           </TableHeader>
-
           <TableBody>
             {recentOrders.length > 0 ? (
               recentOrders.map((order) => (
-                <TableRow
-                  key={order._id}
-                  className="hover:bg-gray-50 transition text-xs"
-                >
-                  <TableCell className="font-medium text-gray-900">
+                <TableRow key={order._id} className="border-slate-100">
+                  <TableCell className="text-[11px] font-normal text-slate-700 whitespace-nowrap">
                     {order.order_number}
                   </TableCell>
-
-                  <TableCell>
-                    {order.items?.length || 0} Items
+                  <TableCell className="text-[11px] font-normal text-slate-500 whitespace-nowrap">
+                    {order.items?.length || 0}
                   </TableCell>
-
-                  <TableCell>
-                    {Number(order.total_amount).toLocaleString()} MMK
+                  <TableCell className="text-[11px] font-normal text-slate-700 whitespace-nowrap">
+                    {Number(order.total_amount).toLocaleString()} Ks
                   </TableCell>
-
                   <TableCell>
-                    <Badge
-                      className={
-                        order.status === "delivered"
-                          ? "bg-green-100 text-green-700"
-                          : order.status === "pending"
-                          ? "bg-yellow-100 text-yellow-700"
-                          : "bg-red-100 text-red-700"
-                      }
-                    >
+                    <Badge variant="outline" className={`text-[10px] font-normal capitalize ${STATUS_CLS[order.status] || ""}`}>
                       {order.status}
                     </Badge>
                   </TableCell>
-
-                  <TableCell className="text-gray-500">
-                    {new Date(order.created_at).toLocaleDateString()}
+                  <TableCell className="text-[11px] font-normal text-slate-400 whitespace-nowrap">
+                    {new Date(order.created_at).toLocaleDateString("en-GB")}
                   </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell
-                  colSpan={5}
-                  className="text-center text-xs py-6 text-gray-500"
-                >
+                <TableCell colSpan={5} className="text-center text-[11px] font-normal py-6 text-slate-400">
                   No recent orders found
                 </TableCell>
               </TableRow>

@@ -185,7 +185,7 @@
 //                 <SelectValue placeholder="Select Method" />
 //               </SelectTrigger>
 //               <SelectContent className="rounded-lg shadow-sm border-slate-100">
-//                 <SelectItem value="all" className="text-xs text-blue-700 cursor-pointer">All Methods</SelectItem>
+//                 <SelectItem value="all" className="text-xs text-pink-600 cursor-pointer">All Methods</SelectItem>
 //                 <SelectItem value="COD" className="text-xs text-slate-700 cursor-pointer">Cash on Delivery (COD)</SelectItem>
 //                 <SelectItem value="cash" className="text-xs text-slate-700 cursor-pointer">Cash</SelectItem>
 //                 <SelectItem value="kpay" className="text-xs text-slate-700 cursor-pointer">KPay</SelectItem>
@@ -205,7 +205,7 @@
 //                 <SelectValue placeholder="Select Payment Status" />
 //               </SelectTrigger>
 //               <SelectContent className="rounded-lg shadow-sm border-slate-100">
-//                 <SelectItem value="all" className="text-xs text-blue-700 cursor-pointer">All</SelectItem>
+//                 <SelectItem value="all" className="text-xs text-pink-600 cursor-pointer">All</SelectItem>
 //                 <SelectItem value="unpaid" className="text-xs text-slate-700 cursor-pointer">
 //                   <span className="inline-flex items-center gap-1.5">
 //                     <span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> Unpaid
@@ -236,7 +236,7 @@
 //                 <SelectValue placeholder="Select Product" />
 //               </SelectTrigger>
 //               <SelectContent className="rounded-lg shadow-sm border-slate-100">
-//                 <SelectItem value="all" className="text-xs text-blue-700 cursor-pointer">All Products</SelectItem>
+//                 <SelectItem value="all" className="text-xs text-pink-600 cursor-pointer">All Products</SelectItem>
 //                 {products.map((product) => (
 //                   <SelectItem key={product._id} value={product._id} className="text-xs text-slate-700 cursor-pointer">
 //                     {product.name}
@@ -270,7 +270,7 @@
 //           <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
 //             <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">Total  Delivered Orders & Amount</p>
 //             <p className="text-md font-bold text-slate-800 mt-1">{totalReportOrders} Orders</p>
-//             <p className="text-sm font-semibold text-slate-700">{totalAmount.toLocaleString()} MMK</p>
+//             <p className="text-sm font-semibold text-slate-700">{totalAmount.toLocaleString()} Ks</p>
 //           </div>
 
 //           {/* Paid Breakdown */}
@@ -279,7 +279,7 @@
 //               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Paid Orders
 //             </p>
 //             <p className="text-md font-bold text-emerald-700 mt-1">{paidOrdersCount} Orders</p>
-//             <p className="text-sm font-semibold text-emerald-600">{paidOrdersAmount.toLocaleString()} MMK</p>
+//             <p className="text-sm font-semibold text-emerald-600">{paidOrdersAmount.toLocaleString()} Ks</p>
 //           </div>
 
 //           {/* Unpaid Breakdown */}
@@ -288,7 +288,7 @@
 //               <span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> Unpaid Orders
 //             </p>
 //             <p className="text-md font-bold text-rose-700 mt-1">{unpaidOrdersCount} Orders</p>
-//             <p className="text-sm font-semibold text-rose-600">{unpaidOrdersAmount.toLocaleString()} MMK</p>
+//             <p className="text-sm font-semibold text-rose-600">{unpaidOrdersAmount.toLocaleString()} Ks</p>
 //           </div>
 //         </div>
 
@@ -342,6 +342,14 @@ import { OrderService } from "../../../services/OrderService";
 import OrderCardSkeleton from "./order_loading";
 import { ProductService } from "../../../services/PostService";
 import { useSearchParams } from "react-router-dom";
+import {
+  CheckCircle2,
+  CircleX,
+  Clock,
+  HandCoins,
+  ShoppingCart,
+  Wallet,
+} from "lucide-react";
 
 export function OrderReportTable() {
   const [orders, setOrders] = useState([]);
@@ -641,6 +649,59 @@ export function OrderReportTable() {
   // UI
   // =========================
 
+  // Header summary cards — same pattern as Dashboard MetricCards
+  // (white card, value top-left, label below, tinted icon chip top-right).
+  const summaryCards = [
+    {
+      key: "total",
+      title: "Total Orders",
+      icon: ShoppingCart,
+      chip: "bg-slate-100 text-slate-600",
+      value: totalReportOrders,
+      amount: totalAmount,
+    },
+    {
+      key: "delivered",
+      title: "Delivered",
+      icon: CheckCircle2,
+      chip: "bg-emerald-50 text-emerald-600",
+      value: deliveredOrders,
+      amount: deliveredAmount,
+    },
+    {
+      key: "remaining",
+      title: "Remaining",
+      icon: Clock,
+      chip: "bg-amber-50 text-amber-600",
+      value: remainingOrders,
+      amount: remainingAmount,
+    },
+    {
+      key: "cancelled",
+      title: "Cancelled",
+      icon: CircleX,
+      chip: "bg-rose-50 text-rose-500",
+      value: cancelledOrders,
+      amount: cancelledAmount,
+    },
+    {
+      key: "paid",
+      title: "Paid & Delivered",
+      icon: Wallet,
+      chip: "bg-pink-50 text-pink-600",
+      value: paidOrdersCount,
+      amount: paidOrdersAmount,
+    },
+    {
+      key: "unpaid",
+      title: "Unpaid & Delivered",
+      icon: HandCoins,
+      chip: "bg-rose-50 text-rose-600",
+      value: unpaidOrdersCount,
+      amount: unpaidOrdersAmount,
+    },
+  ];
+
   return (
     <div className="mt-11 md:mt-0">
       <div>
@@ -871,123 +932,37 @@ export function OrderReportTable() {
             Report Summary
         ========================= */}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mt-4">
-
-          {/* Total */}
-
-          <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
-
-            <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">
-              Total Orders
-            </p>
-
-            <p className="text-xl font-bold text-slate-800 mt-2">
-              {totalReportOrders.toLocaleString()}
-            </p>
-
-            <p className="text-sm font-semibold text-slate-600 mt-1">
-              {totalAmount.toLocaleString()} MMK
-            </p>
-
-          </div>
-
-          {/* Delivered */}
-
-          <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-100">
-
-            <p className="text-xs text-emerald-600 font-medium uppercase tracking-wider">
-              Delivered
-            </p>
-
-            <p className="text-xl font-bold text-emerald-700 mt-2">
-              {deliveredOrders.toLocaleString()}
-            </p>
-
-            <p className="text-sm font-semibold text-emerald-600 mt-1">
-              {deliveredAmount.toLocaleString()} MMK
-            </p>
-
-          </div>
-
-          {/* Remaining */}
-
-          <div className="p-4 bg-amber-50/60 rounded-xl border border-amber-100">
-
-            <p className="text-xs text-amber-600 font-medium uppercase tracking-wider">
-              Remaining
-            </p>
-
-            <p className="text-xl font-bold text-amber-700 mt-2">
-              {remainingOrders.toLocaleString()}
-            </p>
-
-            <p className="text-sm font-semibold text-amber-600 mt-1">
-              {remainingAmount.toLocaleString()} MMK
-            </p>
-
-          </div>
-
-          {/* Cancelled */}
-
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-
-            <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">
-              Cancelled
-            </p>
-
-            <p className="text-xl font-bold text-slate-700 mt-2">
-              {cancelledOrders.toLocaleString()}
-            </p>
-
-            <p className="text-sm font-semibold text-slate-500 mt-1">
-              {cancelledAmount.toLocaleString()} MMK
-            </p>
-
-          </div>
-
-          {/* Paid */}
-
-          <div className="p-4 bg-blue-50/60 rounded-xl border border-blue-100">
-
-            <p className="text-xs text-blue-600 font-medium uppercase tracking-wider">
-            Paid & Delivered  
-            </p>
-
-            <p className="text-xl font-bold text-blue-700 mt-2">
-              {paidOrdersCount.toLocaleString()}
-            </p>
-
-            <p className="text-sm font-semibold text-blue-600 mt-1">
-              {paidOrdersAmount.toLocaleString()} MMK
-            </p>
-
-          </div>
-
-          {/* Unpaid */}
-
-          <div className="p-4 bg-rose-50/60 rounded-xl border border-rose-100">
-
-            <p className="text-xs text-rose-600 font-medium uppercase tracking-wider">
-              Unpaid & Delivered  
-            </p>
-
-            <p className="text-xl font-bold text-rose-700 mt-2">
-              {unpaidOrdersCount.toLocaleString()}
-            </p>
-
-            <p className="text-sm font-semibold text-rose-600 mt-1">
-              {unpaidOrdersAmount.toLocaleString()} MMK
-            </p>
-
-          </div>
-
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2 md:gap-3 mt-4">
+          {summaryCards.map((card) => (
+            <div
+              key={card.key}
+              className="bg-white rounded-lg border border-slate-200/70 p-3 md:p-4 min-w-0"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[15px] font-normal text-slate-800 truncate">
+                    {Number(card.value || 0).toLocaleString()}
+                  </p>
+                  <p className="text-[11px] font-normal text-slate-400 mt-0.5 truncate">
+                    {card.title}
+                  </p>
+                  <p className="text-[11px] font-normal text-slate-500 mt-0.5 truncate">
+                    {Number(card.amount || 0).toLocaleString()} Ks
+                  </p>
+                </div>
+                <div className={`p-1.5 rounded-md shrink-0 ${card.chip}`}>
+                  <card.icon className="w-4 h-4" />
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
 
         {/* =========================
             Orders
         ========================= */}
 
-        <div className="grid grid-cols-1 mt-4 md:grid-cols-2 lg:grid-cols-3 gap-2 md:gap-3">
+        <div className="grid grid-cols-1 mt-4 md:grid-cols-3 lg:grid-cols-4 gap-2">
 
           {isLoading ? (
             [...Array(9)].map(

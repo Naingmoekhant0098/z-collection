@@ -120,12 +120,12 @@ export function UserDialog({
   };
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[500px] rounded-3xl p-0 overflow-hidden border-none shadow-2xl">
+      <DialogContent className="sm:max-w-[500px] rounded-lg p-0 overflow-hidden border border-slate-200/70">
         <form onSubmit={handleSave}>
            
-          <DialogHeader className=" p-6 py-4 ">
+          <DialogHeader className="p-4 pb-2">
             <div className="flex items-center gap-3  border-b pb-3">
-            <div className="p-2 rounded-full bg-gray-200 ">
+            <div className="p-1.5 rounded-lg bg-pink-50 border border-pink-100 text-pink-600 ">
                 {type === "edit" ? (
                   <Edit className="w-4 h-4" />
                 ) : (
@@ -133,53 +133,53 @@ export function UserDialog({
                 )}
               </div>
 
-              <DialogTitle className="text-md font-medium">
+              <DialogTitle className="text-[13px] font-normal text-slate-800">
                 {type === "edit" ? "Edit User" : "Create User"}
               </DialogTitle>
             </div>
           </DialogHeader>
-          <div className="p-6 pt-0 space-y-5 bg-white">
+          <div className="p-4 pt-2 space-y-4 bg-white">
             <div>
-              <Label className="text-[11px] uppercase font-bold text-slate-500">
+              <Label className="text-[10px] uppercase font-normal tracking-wide text-slate-400">
                 Full Name
               </Label>
 
               <div className="relative mt-1">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input
                 placeholder="Enter Name"
                   name="name"
                   value={formData.name}
                   onChange={handleInputChange}
-                  className="pl-10 h-11 rounded-xl"
+                  className="pl-9 h-9 rounded-lg text-[11px] font-normal text-slate-600 bg-white border-slate-200"
                 />
               </div>
             </div>
             <div>
-              <Label className="text-[11px] uppercase font-bold text-slate-500">
+              <Label className="text-[10px] uppercase font-normal tracking-wide text-slate-400">
                 Email
               </Label>
 
               <div className="relative mt-1">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input
                 placeholder="Enter Email"
                   type="email"
                   name="email"
                   value={formData.email}
                   onChange={handleInputChange}
-                  className="pl-10 h-11 rounded-xl"
+                  className="pl-9 h-9 rounded-lg text-[11px] font-normal text-slate-600 bg-white border-slate-200"
                 />
               </div>
             </div>
            {
             type !="edit" &&  <div>
-            <Label className="text-[11px] uppercase font-bold text-slate-500">
+            <Label className="text-[10px] uppercase font-normal tracking-wide text-slate-400">
               Password
             </Label>
 
             <div className="relative mt-1">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
 
               <Input
                 type={showPassword ? "text" : "password"}
@@ -191,7 +191,7 @@ export function UserDialog({
                     ? "Leave blank to keep current password"
                     : "Enter password"
                 }
-                className="pl-10 pr-10 h-11 rounded-xl"
+                className="pl-9 pr-9 h-9 rounded-lg text-[11px] font-normal text-slate-600 bg-white border-slate-200"
               />
               <button
                 type="button"
@@ -208,7 +208,7 @@ export function UserDialog({
           </div>
            }
             <div className=" w-full!">
-              <Label className="text-[11px] uppercase font-bold text-slate-500">
+              <Label className="text-[10px] uppercase font-normal tracking-wide text-slate-400">
                 Role
               </Label>
 
@@ -222,7 +222,7 @@ export function UserDialog({
                   }))
                 }
               >
-                <SelectTrigger className="h-11 rounded-xl mt-1">
+                <SelectTrigger className="h-9 rounded-lg mt-1 text-[11px] font-normal text-slate-600 bg-white">
                   <Shield className="h-4 w-4 mr-2 text-slate-400" />
                   <SelectValue />
                 </SelectTrigger>
@@ -240,12 +240,12 @@ export function UserDialog({
           </div>
 
           {/* Footer */}
-          <DialogFooter className="p-6 pt-2 bg-white">
+          <DialogFooter className="p-4 pt-3 bg-white border-t border-slate-100">
             <Button
               type="button"
               variant="ghost"
               onClick={handleClose}
-              className="h-11 rounded-xl text-slate-500 px-6"
+              className="h-9 rounded-lg text-[11px] font-normal text-slate-500 px-4"
             >
               Cancel
             </Button>
@@ -253,7 +253,7 @@ export function UserDialog({
             <Button
               type="submit"
               disabled={isLoading}
-              className="bg-main hover:opacity-90 text-white h-11 px-8 rounded-xl"
+              className="bg-pink-500 hover:bg-pink-600 text-white h-9 px-5 rounded-lg text-[11px] font-normal transition-colors"
             >
               {isLoading ? (
                 <Loader2 className="animate-spin w-4 h-4" />

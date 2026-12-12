@@ -33,7 +33,6 @@ export function ProductTable() {
   const [isLoading, setIsLoading] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [page, setPage] = useState(1);
-  const [current, setCurrent] = useState(1);
   const [totalPage, setTotalPage] = useState(1);
   const [date, setDate] = useState(null);
   const userData = JSON.parse(localStorage.getItem("userData"));
@@ -55,12 +54,13 @@ export function ProductTable() {
       if (response.data?.success) {
         setProducts(response.data?.data?.products || []);
        
-        setCurrent(response.data?.data?.page || 1);
         setTotalPage(
-          Math.ceil(
-            (response?.data?.data?.total || 0) /
-              (response?.data?.data?.limit || 1)
-          ) || 1
+          response?.data?.data?.totalPages ||
+            Math.ceil(
+              (response?.data?.data?.total || 0) /
+                (response?.data?.data?.limit || 1)
+            ) ||
+            1
         );
       } else {
         customToast.error("Error Fetching Products", response?.message);
@@ -105,24 +105,29 @@ export function ProductTable() {
   };
 
   return (
-    <div className=" mt-11 md:mt-0">
-      {/* <Breadcrumb className="mb-5">
-        <BreadcrumbList>
+    <div className="mt-11 md:mt-0 min-w-0">
+      <Breadcrumb className="mb-3 md:mb-4">
+        <BreadcrumbList className="text-[11px] gap-1.5">
           <BreadcrumbItem>
-            <BreadcrumbLink href="/">Dashboard</BreadcrumbLink>
+            <BreadcrumbLink
+              href="/"
+              onClick={(e) => { e.preventDefault(); navigate("/"); }}
+            >
+              Dashboard
+            </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>Products</BreadcrumbPage>
+            <BreadcrumbPage className="text-slate-700">Products</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
-      </Breadcrumb> */}
+      </Breadcrumb>
 
-      <div className="flex items-center gap-3 justify-between mb-4 ">
-        <div className="relative md:max-w-sm">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+      <div className="flex flex-wrap items-center gap-2 justify-between mb-3">
+        <div className="relative w-full sm:w-64">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
           <Input
-            className="pl-10 text-xs"
+            className="pl-9 h-9 text-[11px] font-normal border-slate-200 rounded-lg bg-white"
             placeholder="Search product..."
             value={searchText}
             onChange={(e) => {
@@ -132,58 +137,57 @@ export function ProductTable() {
           />
         </div>
         {isPermission && (
-        <div className=" flex gap-2">
+        <div className="flex gap-2 shrink-0">
           <Button
+            variant="outline"
             onClick={() => {
               generateExcel();
             }}
-            className="bg-emerald-600 text-white font-normal rounded-4xl py-2! text-xs"
+            className="h-9 text-[11px] font-normal text-slate-600 hover:text-pink-600 hover:border-pink-200 rounded-lg"
           >
-            <File className="h-3 w-3" />
+            <File className="h-3.5 w-3.5" />
             Export
           </Button>
 
-         
             <Button
               onClick={() => {
                 navigate("/products/create");
               }}
-              className="bg-main text-white font-normal rounded-4xl py-2! text-xs"
+              className="bg-pink-500 hover:bg-pink-600 text-white h-9 text-[11px] font-normal rounded-lg"
             >
-              <Plus className="h-3 w-3" />
-              Add
+              <Plus className="h-3.5 w-3.5" />
+              Add Product
             </Button>
-         
         </div> )}
       </div>
-      <div className="flex justify-between md:justify-start  mb-4 gap-3">
+      <div className="flex flex-wrap gap-2 mb-3 [&>*]:flex-1 [&>*]:basis-44 [&>*]:min-w-[150px] max-w-xl">
         <DatePickerWithRange date={date} setDate={setDate} />
 
         <Select value={order} onValueChange={setOrder}>
-          <SelectTrigger className="w-full md:w-auto h-10 text-xs text-slate-700 border-slate-200 rounded-lg bg-slate-50/50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-slate-100 transition-all outline-none">
-            <SelectValue placeholder="Select Method" />
+          <SelectTrigger className="w-full min-w-0 h-9 text-[11px] font-normal text-slate-600 border-slate-200 rounded-lg bg-white hover:bg-slate-50 focus:ring-2 focus:ring-slate-100 transition-all outline-none">
+            <SelectValue placeholder="Sort" />
           </SelectTrigger>
 
           <SelectContent className="rounded-lg shadow-sm border-slate-100">
             <SelectItem
               value="desc"
-              className="text-xs text-blue-700 cursor-pointer"
+              className="text-[11px] font-normal text-slate-600 cursor-pointer"
             >
-              Newest
+              Newest first
             </SelectItem>
             <SelectItem
               value="asc"
-              className="text-xs text-blue-700 cursor-pointer"
+              className="text-[11px] font-normal text-slate-600 cursor-pointer"
             >
-              Oldest
+              Oldest first
             </SelectItem>
           </SelectContent>
         </Select>
       </div>
 
-      <div className="grid grid-cols-1 w-full md:grid-cols-4 lg:grid-cols-4 gap-2 mb-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 w-full min-w-0 gap-3 mb-4">
         {isLoading ? (
-          [...Array(10)].map((_, i) => <OrderCardSkeleton key={i} />)
+          [...Array(8)].map((_, i) => <OrderCardSkeleton key={i} />)
         ) : products?.length > 0 ? (
           products.map((product) => (
             <ProductCard
@@ -193,14 +197,14 @@ export function ProductTable() {
             />
           ))
         ) : (
-          <div className="col-span-1 md:col-span-5 lg:col-span-5 py-20 text-center text-gray-400 text-sm bg-white border border-slate-100 rounded-xl">
+          <div className="col-span-full py-12 text-center text-slate-400 text-[11px] font-normal bg-white border border-slate-200/70 rounded-lg">
             No products found
           </div>
         )}
       </div>
 
       <CustomPagination
-        currentPage={current}
+        currentPage={page}
         totalPages={totalPage}
         onPageChange={onPageChange}
       />

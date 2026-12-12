@@ -98,11 +98,11 @@ export function CategoryDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[450px] rounded-3xl p-0 overflow-hidden border-none shadow-2xl">
+      <DialogContent className="sm:max-w-[450px] rounded-lg p-0 overflow-hidden border border-slate-200/70">
         <form onSubmit={handleSave}>
-        <DialogHeader className=" p-6 py-4 ">
+        <DialogHeader className="p-4 pb-2">
             <div className="flex items-center gap-3  border-b pb-3">
-              <div className="p-2 rounded-full bg-gray-200 ">
+              <div className="p-1.5 rounded-lg bg-pink-50 border border-pink-100 text-pink-600 ">
                 {type === "edit" ? (
                   <Edit className="w-4 h-4" />
                 ) : (
@@ -110,52 +110,52 @@ export function CategoryDialog({
                 )}
               </div>
 
-              <DialogTitle className="text-md font-medium">
+              <DialogTitle className="text-[13px] font-normal text-slate-800">
                 {type === "edit" ? "Edit Category" : "Create Category"}
               </DialogTitle>
             </div>
           </DialogHeader>
-          <div className="p-6 pt-0 space-y-5 bg-white">
+          <div className="p-4 pt-2 space-y-4 bg-white">
             <div className="space-y-2">
-              <Label className="text-[11px] uppercase font-bold text-slate-500 ml-1">
+              <Label className="text-[10px] uppercase font-normal tracking-wide text-slate-400 ml-1">
                 Name
               </Label>
               <div className="relative">
-                <Tag className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
+                <Tag className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-3.5 w-3.5" />
                 <Input
                   name="name"
                   placeholder="e.g. Casual Wear"
                   value={formData.name}
                   onChange={handleInputChange}
-                  className="pl-10 h-11 border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-pink-200"
+                  className="pl-9 h-9 border-slate-200 rounded-lg text-[11px] font-normal text-slate-600 bg-white focus:ring-2 focus:ring-pink-100"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label className="text-[11px] uppercase font-bold text-slate-500 ml-1">
+              <Label className="text-[10px] uppercase font-normal tracking-wide text-slate-400 ml-1">
                 Description
               </Label>
               <div className="relative">
-                <AlignLeft className="absolute left-3 top-3 text-slate-400 h-4 w-4" />
+                <AlignLeft className="absolute left-3 top-3 text-slate-400 h-3.5 w-3.5" />
                 <Textarea
                   placeholder="Type your description here."
                   name="description"
                   value={formData.description}
                   onChange={handleInputChange}
-                  className="pl-10 min-h-[100px] border-slate-200 rounded-xl text-sm  focus:ring-2 focus:ring-pink-200"
+                  className="pl-9 min-h-[90px] border-slate-200 rounded-lg text-[11px] font-normal text-slate-600 focus:ring-2 focus:ring-pink-100"
                 />
               </div>
             </div>
             
           </div>
 
-          <DialogFooter className="p-6 pt-2 bg-white">
+          <DialogFooter className="p-4 pt-3 bg-white border-t border-slate-100">
             <Button
               type="button"
               variant="ghost"
               onClick={handleClose}
-              className="h-11 text-[13px] rounded-xl text-slate-500 font-medium px-6"
+              className="h-9 text-[11px] font-normal rounded-lg text-slate-500 px-4"
             >
               Cancel
             </Button>
@@ -164,7 +164,7 @@ export function CategoryDialog({
             <Button
               type="submit"
               disabled={isLoading}
-              className="bg-main text-[13px] hover:opacity-90 text-white h-11 px-8  font-medium rounded-xl shadow-lg transition-all"
+              className="bg-pink-500 hover:bg-pink-600 text-white h-9 px-5 rounded-lg text-[11px] font-normal transition-colors"
             >
               {isLoading ? (
                 <Loader2 className="animate-spin w-4 h-4" />

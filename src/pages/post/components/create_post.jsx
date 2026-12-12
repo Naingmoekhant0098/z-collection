@@ -215,8 +215,11 @@ function ProductForm() {
 
       const normalized = {
         ...variantData,
-        initial_stock: variantData.remaining_stock,
-        remaining_stock: variantData.remaining_stock,
+        // Preserve the dialog's initial_stock (total ever stocked); overwriting
+        // it with remaining_stock corrupts the sold count on update.
+        initial_stock:
+          Number(variantData.initial_stock ?? variantData.remaining_stock) || 0,
+        remaining_stock: Number(variantData.remaining_stock) || 0,
         wholesale_prices: variantData.wholesale_prices || [],
       };
 
@@ -319,8 +322,8 @@ function ProductForm() {
     setPreviewImage(null);
   };
   return (
-    <main className="flex-1 overflow-y-auto mt-14 md:mt-0 ">
-      <div className=" mx-auto space-y-6">
+    <main className="flex-1 overflow-y-auto overflow-x-hidden min-w-0 mt-11 md:mt-0 ">
+      <div className=" mx-auto space-y-3 md:space-y-4 min-w-0">
         <ProductVariantDialog
           isOpen={isOpen}
           type={dialogMode}
@@ -337,17 +340,27 @@ function ProductForm() {
 
         <div className="flex flex-col gap-4">
           <Breadcrumb>
-            <BreadcrumbList>
+            <BreadcrumbList className="text-[11px] gap-1.5">
               <BreadcrumbItem>
-                <BreadcrumbLink href="/">Dashboard</BreadcrumbLink>
+                <BreadcrumbLink
+                  href="/"
+                  onClick={(e) => { e.preventDefault(); navigate("/"); }}
+                >
+                  Dashboard
+                </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbLink href="/products">Products</BreadcrumbLink>
+                <BreadcrumbLink
+                  href="/products"
+                  onClick={(e) => { e.preventDefault(); navigate("/products"); }}
+                >
+                  Products
+                </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>
+                <BreadcrumbPage className="text-slate-700">
                   {isEdit ? "Edit Product" : "Create Product"}
                 </BreadcrumbPage>
               </BreadcrumbItem>
@@ -357,15 +370,15 @@ function ProductForm() {
           <div className="flex items-center justify-between">
             <div
               onClick={() => navigate(-1)}
-              className="flex items-center px-2.5 py-2.5 rounded-lg border bg-white border-slate-300 gap-1.5 text-xs font-medium text-slate-500 uppercase tracking-wide cursor-pointer hover:bg-white transition-all group"
+              className="flex items-center justify-center h-9 w-9 rounded-lg border bg-white border-slate-200 text-slate-400 cursor-pointer hover:text-pink-600 hover:border-pink-200 transition-colors group"
             >
               <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
             </div>
             <button
               onClick={handleSubmit}
-              className="flex items-center gap-2 bg-main text-white px-4 py-2.5 rounded-lg text-xs hover:bg-slate-800 transition-colors shadow-sm"
+              className="flex items-center gap-2 bg-pink-500 text-white px-4 h-9 rounded-lg text-[11px] font-normal hover:bg-pink-600 transition-colors"
             >
-              <Save className="w-4 h-4" />
+              <Save className="w-3.5 h-3.5" />
               {isEdit ? "Update Product" : "Save Product"}
             </button>
           </div>
@@ -375,9 +388,9 @@ function ProductForm() {
           onSubmit={handleSubmit}
           className="grid grid-cols-1 lg:grid-cols-3 gap-3 -mt-1"
         >
-          <div className="lg:col-span-1 space-y-4 bg-white p-4 rounded-2xl">
+          <div className="lg:col-span-1 space-y-4 bg-white p-4 rounded-lg border border-slate-200/70 min-w-0">
             <div className=" rounded-xl   space-y-3 bg-transparent">
-              <h2 className="text-sm font-bold uppercase tracking-wider">
+              <h2 className="text-[11px] font-normal uppercase tracking-wide text-slate-400">
                 Product Image
               </h2>
               <div className="relative">
@@ -403,7 +416,7 @@ function ProductForm() {
                     <div className="p-3 bg-slate-50 rounded-full group-hover:bg-pink-50 transition-colors">
                       <Plus className="w-6 h-6 text-slate-400 group-hover:text-pink-500" />
                     </div>
-                    <span className="text-xs text-slate-500 mt-3 font-semibold">
+                    <span className="text-[11px] font-normal text-slate-400 mt-2">
                       Click to upload image
                     </span>
                     <input
@@ -418,11 +431,11 @@ function ProductForm() {
             </div>
 
             <div className=" pt-4 border-t space-y-2">
-              <h2 className="text-sm font-bold mb-2 uppercase tracking-wider">
+              <h2 className="text-[11px] font-normal uppercase tracking-wide text-slate-400">
                 General Info
               </h2>
               <div className="space-y-1">
-                <label className="text-xs uppercase font-semibold text-slate-700">
+                <label className="text-[11px] font-normal uppercase tracking-wide text-slate-500">
                   Product Name
                 </label>
                 <input
@@ -430,13 +443,13 @@ function ProductForm() {
                   name="name"
                   value={formData.name}
                   placeholder="e.g. Soft Granite Dress"
-                  className="w-full mt-1 p-2.5 py-2 text-xs border rounded-lg focus:ring-2 focus:ring-pink-200 outline-none transition-all"
+                  className="w-full mt-1 h-9 px-3 text-[11px] font-normal text-slate-600 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-pink-100 outline-none transition-all"
                   onChange={handleChange}
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs mb-5! uppercase font-semibold text-slate-700 ">
+                <label className="text-[11px] font-normal uppercase tracking-wide text-slate-500 ">
                   Cost(အရင်း)
                 </label>
                 <div className="relative">
@@ -447,24 +460,24 @@ function ProductForm() {
                     placeholder="e.g. 45"
                     value={formData.total_cost}
                     onChange={handleChange}
-                    className="pl-10 h-10 text-sm border-slate-200 rounded-xl focus-visible:ring-pink-200 font-medium"
+                    className="pl-9 h-9 text-[11px] font-normal border-slate-200 rounded-lg bg-white focus-visible:ring-pink-100"
                   />
-                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">
-                    .000 K
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-normal text-slate-400">
+                    Ks
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 my-4 py-3">
+              <div className="rounded-lg border border-slate-200/70 bg-slate-50/50 px-4 my-4 py-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <label
                       htmlFor="partner-switch"
-                      className="text-sm font-semibold text-slate-700"
+                      className="text-[12px] font-normal text-slate-700"
                     >
                       Partner Product
                     </label>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-[11px] font-normal text-slate-400">
                       Share this product with a partner.
                     </p>
                   </div>
@@ -483,7 +496,7 @@ function ProductForm() {
               </div>
               {formData?.is_has_partner && (
                 <div className="space-y-1">
-                  <label className="text-xs uppercase font-semibold text-slate-700">
+                  <label className="text-[11px] font-normal uppercase tracking-wide text-slate-500">
                     Partner
                   </label>
                   <select
@@ -505,7 +518,7 @@ function ProductForm() {
                 </div>
               )}
               <div className="space-y-1">
-                <label className="text-xs uppercase font-semibold text-slate-700">
+                <label className="text-[11px] font-normal uppercase tracking-wide text-slate-500">
                   Category
                 </label>
                 <select
@@ -525,7 +538,7 @@ function ProductForm() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs uppercase font-semibold text-slate-700">
+                <label className="text-[11px] font-normal uppercase tracking-wide text-slate-500">
                   Description
                 </label>
                 <textarea
@@ -533,7 +546,7 @@ function ProductForm() {
                   rows="4"
                   value={formData.description}
                   placeholder="Describe the product..."
-                  className="w-full mt-1 p-2.5 text-xs border rounded-lg focus:ring-2 focus:ring-pink-200 outline-none transition-all"
+                  className="w-full mt-1 h-9 px-3 text-[11px] font-normal text-slate-600 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-pink-100 outline-none transition-all"
                   onChange={handleChange}
                 />
               </div>
@@ -541,31 +554,31 @@ function ProductForm() {
           </div>
 
           <div className="lg:col-span-2 space-y-2">
-            <div className=" p-3 rounded-xl border bg-white border-slate-200 space-y-4">
+            <div className=" p-4 rounded-lg border bg-white border-slate-200/70 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold uppercase tracking-wider">
+                <h2 className="text-[11px] font-normal uppercase tracking-wide text-slate-400">
                   Pricing & Variants
                 </h2>
                 <button
                   type="button"
                   onClick={addVariant}
-                  className="flex items-center gap-1 text-xs font-medium text-pink-600 hover:text-pink-700 transition-colors"
+                  className="flex items-center gap-1 text-[11px] font-normal text-pink-600 hover:text-pink-500 transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" /> ADD VARIANT
                 </button>
               </div>
 
               <div className="border rounded-lg overflow-auto border-slate-200 ">
-                <table className="w-full text-sm text-left">
-                  <thead className="bg-pink-100 text-pink-900 uppercase text-[10px] font-bold tracking-wider">
+                <table className="w-full text-[11px] text-left">
+                  <thead className="bg-slate-50 text-slate-400 uppercase text-[10px] font-normal tracking-wide">
                     <tr>
-                      <th className="px-4 py-3">Size</th>
-                      <th className="px-4 py-3">Color</th>
-                      <th className="px-4 py-3">Stock</th>
-                      <th className="px-4 py-3">Stock (Remaining)</th>
-                      <th className="px-4 py-3 text-right">Sell Price</th>
-                      <th className="px-4 py-3 text-center">Est. Profit</th>
-                      <th className="px-4 py-3 text-center">Actions</th>
+                      <th className="px-3 py-2">Size</th>
+                      <th className="px-3 py-2">Color</th>
+                      <th className="px-3 py-2">Stock</th>
+                      <th className="px-3 py-2">Stock (Remaining)</th>
+                      <th className="px-3 py-2 text-right">Sell Price</th>
+                      <th className="px-3 py-2 text-center">Est. Profit</th>
+                      <th className="px-3 py-2 text-center">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
@@ -574,34 +587,30 @@ function ProductForm() {
                         key={index}
                         className="hover:bg-slate-50/50 transition-colors"
                       >
-                        <td className="px-4 py-3 font-medium text-slate-700">
+                        <td className="px-3 py-2 font-normal text-slate-700">
                           {variant.size || "—"}
                         </td>
-                        <td className="px-4 py-3 text-slate-600">
+                        <td className="px-3 py-2 text-slate-600">
                           {variant.color || "—"}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-2">
                           <div className="flex items-center gap-2">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                                (variant.initial_stock ?? 0) < 5
-                                  ? "bg-red-50 text-red-600"
-                                  : "bg-slate-100 text-slate-600"
-                              }`}
+                              className="px-2 py-0.5 rounded-full text-[11px] font-normal bg-slate-100 text-slate-600"
                             >
                               {variant.initial_stock ?? 0} Stocks
                             </span>
                           </div>
                         </td>
 
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-2">
                           <span
-                            className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-normal ${
                               (variant.remaining_stock ??
                                 variant.initial_stock ??
                                 0) < 5
-                                ? "bg-red-50 text-red-600"
-                                : "bg-slate-100 text-slate-600"
+                                ? "bg-rose-50 text-rose-600"
+                                : "bg-pink-50 text-pink-600"
                             }`}
                           >
                             {variant.remaining_stock ??
@@ -610,29 +619,31 @@ function ProductForm() {
                             Stocks
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right font-bold text-slate-900">
-                          {variant.price ? `${variant.price}K` : "—"}
+                        <td className="px-3 py-2 text-right text-[12px] font-normal text-slate-800">
+                          {variant.price ? `${Number(variant.price).toLocaleString()} Ks` : "—"}
                         </td>
-                        <td className="px-4 py-3 text-right font-bold text-slate-900">
+                        <td className="px-3 py-2 text-right text-[12px] font-normal text-slate-800">
                           {(() => {
                             const stock =
                               variant.remaining_stock ??
                               variant.initial_stock ??
                               0;
-                            const price = variant.price || 0;
-                            const estProfit = stock * price;
+                            const margin =
+                              (Number(variant.price) || 0) -
+                              (Number(variant.initial_price) || 0);
+                            const estProfit = stock * margin;
 
-                            return `${estProfit.toLocaleString()} MMK`;
+                            return `${estProfit.toLocaleString()} Ks`;
                           })()}
                         </td>
-                        <td className="px-4 py-3 text-center">
+                        <td className="px-3 py-2 text-center">
                           <div className="flex items-center justify-center gap-1">
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
                               onClick={() => handleOpenAddStock(index)}
-                              className="p-1.5 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all"
+                              className="p-1.5 text-slate-400 hover:text-pink-500 hover:bg-pink-50 rounded-lg transition-all"
                             >
                               <Plus className="w-4 h-4" />
                             </Button>
@@ -642,7 +653,7 @@ function ProductForm() {
                               variant="outline"
                               size="sm"
                               onClick={() => editVariant(index)}
-                              className="p-1.5 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all"
+                              className="p-1.5 text-slate-400 hover:text-pink-500 hover:bg-pink-50 rounded-lg transition-all"
                             >
                               <Edit3 className="w-4 h-4" />
                             </Button>
@@ -670,16 +681,16 @@ function ProductForm() {
       </div>
 
       <Dialog open={isAddStockOpen} onOpenChange={setIsAddStockOpen}>
-        <DialogContent className="sm:max-w-[360px] rounded-3xl p-6 bg-white shadow-2xl border-none">
+        <DialogContent className="sm:max-w-[360px] rounded-lg p-5 bg-white border border-slate-200/70">
           <DialogHeader>
-            <DialogTitle className="text-sm font-bold text-slate-800">
+            <DialogTitle className="text-[13px] font-normal text-slate-800">
               Increase Stock ({formData.variants[stockAddVariantIndex]?.size} ·{" "}
               {formData.variants[stockAddVariantIndex]?.color})
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label className="text-[11px] uppercase font-bold text-slate-500">
+              <Label className="text-[10px] uppercase font-normal tracking-wide text-slate-400">
                 Quantity to Add
               </Label>
               <div className="relative">
@@ -689,7 +700,7 @@ function ProductForm() {
                   placeholder="Enter amount (e.g. 10)"
                   value={stockToAdd}
                   onChange={(e) => setStockToAdd(e.target.value)}
-                  className="pl-10 h-10 border-slate-200 text-xs rounded-xl"
+                  className="pl-9 h-9 border-slate-200 rounded-lg text-[11px] font-normal text-slate-600 bg-white"
                   autoFocus
                 />
               </div>
@@ -704,14 +715,14 @@ function ProductForm() {
               type="button"
               variant="ghost"
               onClick={() => setIsAddStockOpen(false)}
-              className="h-10 rounded-xl w-full"
+              className="h-9 rounded-lg w-full text-[11px] font-normal"
             >
               Cancel
             </Button>
             <Button
               type="button"
               onClick={handleConfirmAddStock}
-              className="bg-slate-900 text-white hover:bg-slate-800 h-10 text-xs rounded-xl w-full"
+              className="bg-pink-500 hover:bg-pink-600 text-white h-9 text-[11px] font-normal rounded-lg w-full"
             >
               Add Stock
             </Button>

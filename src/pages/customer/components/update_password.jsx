@@ -76,27 +76,27 @@ export function UpdatePasswordDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleDialogClose}>
-      <DialogContent className="sm:max-w-[450px] rounded-3xl p-0 overflow-hidden border-none shadow-2xl">
+      <DialogContent className="sm:max-w-[450px] rounded-lg p-0 overflow-hidden border border-slate-200/70">
         <form onSubmit={handleSave}>
-          <DialogHeader className="  p-6 py-4">
+          <DialogHeader className="p-4 pb-2">
             <div className="flex items-center gap-3 border-b pb-3">
-              <div className="p-2 rounded-full bg-black/10">
+              <div className="p-1.5 rounded-lg bg-pink-50 border border-pink-100 text-pink-600">
                 <KeyRound className="w-4 h-4" />
               </div>
 
-              <DialogTitle className="text-md font-medium">
+              <DialogTitle className="text-[13px] font-normal text-slate-800">
                 Update Password
               </DialogTitle>
             </div>
           </DialogHeader>
-          <div className="p-6 pt-0 bg-white">
+          <div className="p-4 pt-2 bg-white">
             <div className="space-y-2">
-              <Label className="text-[11px] uppercase font-bold text-slate-500">
+              <Label className="text-[10px] uppercase font-normal tracking-wide text-slate-400">
                 New Password
               </Label>
 
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
 
                 <Input
                   type={showPassword ? "text" : "password"}
@@ -107,7 +107,7 @@ export function UpdatePasswordDialog({
                       password: e.target.value,
                     })
                   }
-                  className="pl-10 pr-10 h-11 rounded-xl"
+                  className="pl-9 pr-9 h-9 rounded-lg text-[11px] font-normal text-slate-600 bg-white border-slate-200"
                 />
 
                 <button
@@ -119,19 +119,19 @@ export function UpdatePasswordDialog({
                 </button>
               </div>
 
-              <p className="text-xs text-slate-500 mt-2">
+              <p className="text-[11px] font-normal text-slate-400 mt-2">
                 Enter a new password for this user.
               </p>
             </div>
           </div>
 
           {/* Footer */}
-          <DialogFooter className="p-6 pt-2 bg-white">
+          <DialogFooter className="p-4 pt-3 bg-white border-t border-slate-100">
             <Button
               type="button"
               variant="ghost"
               onClick={handleDialogClose}
-              className="h-11 rounded-xl text-slate-500 px-6"
+              className="h-9 rounded-lg text-[11px] font-normal text-slate-500 px-4"
             >
               Cancel
             </Button>
@@ -139,7 +139,7 @@ export function UpdatePasswordDialog({
             <Button
               type="submit"
               disabled={isLoading}
-              className="bg-main hover:opacity-90  font-medium text-sm text-white h-11 px-8 rounded-xl"
+              className="bg-pink-500 hover:bg-pink-600 text-white h-9 px-5 rounded-lg text-[11px] font-normal transition-colors"
             >
               {isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

@@ -42,7 +42,7 @@ class RecipeGenerator {
         
         const itemName = item.name.length > 20 ? item.name.substring(0, 20) + '...' : item.name;
         lines.push(`${index + 1}. ${itemName}`);
-        lines.push(`   ${item.size}/${item.color}  ${qty}×${price.toLocaleString()}`);
+        lines.push(`   ${item.size}/${item.color}  ${qty}×${price.toLocaleString()} Ks`);
         lines.push(`   စုစု: ${total.toLocaleString()} Ks`);
         lines.push("");
       });
@@ -132,7 +132,7 @@ class RecipeGenerator {
         
         const itemName = item.name.length > 20 ? item.name.substring(0, 20) + '...' : item.name;
         lines.push(`${index + 1}. ${itemName}`);
-        lines.push(`   ${item.size}/${item.color}  ${qty}×${price.toLocaleString()}`);
+        lines.push(`   ${item.size}/${item.color}  ${qty}×${price.toLocaleString()} Ks`);
         lines.push(`   စုစု: ${total.toLocaleString()} Ks`);
         lines.push("");
       });

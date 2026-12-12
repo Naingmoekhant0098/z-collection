@@ -34,7 +34,7 @@ function ProductDetail() {
       const res = await ProductService().getById(id);
       if (res.data?.success) {
         setData(res.data?.data);
-        setTotalRevenue(res.data?.data?.salesStats?.totalRevenue);
+        setTotalRevenue(res.data?.data?.salesStats?.totalRevenue || 0);
       }
     } catch (error) {
       console.error("Error fetching product:", error);
@@ -75,19 +75,18 @@ function ProductDetail() {
     return acc + ((v.initial_stock || 0) - (v.remaining_stock || 0));
   }, 0);
 
-  const totalSellingRevenueByProductCount = variants.reduce((acc, v) => {
-    const sold = (v.initial_stock || 0) - (v.remaining_stock || 0);
-    const variantRevenue = sold * (v.initial_price || 0);
-    return acc + variantRevenue;
+  // Cost of goods sold: units actually sold (initial - remaining) x cost price
+  const totalCogs = variants.reduce((acc, v) => {
+    const sold = Math.max((v.initial_stock || 0) - (v.remaining_stock || 0), 0);
+    return acc + sold * (v.initial_price || 0);
   }, 0);
 
-  const totalCost = product.total_cost || 0;
+  const totalCost = Number(product.total_cost) || 0;
 
-  const profit = totalRevenue - totalCost;
-  const ProfitByProduct = totalRevenue - totalSellingRevenueByProductCount;
+  const profit = (totalRevenue || 0) - totalCogs;
 
   return (
-    <main className="flex-1 mt-14 md:mt-0 overflow-y-auto min-h-screen">
+    <main className="flex-1 mt-11 md:mt-0 overflow-y-auto overflow-x-hidden min-w-0 min-h-screen">
       <div className="flex items-center justify-between mb-4 md:mb-0">
         <div
           onClick={() => navigate(-1)}
@@ -113,15 +112,15 @@ function ProductDetail() {
           </div>
 
           <div>
-            <span className="text-[10px] font-bold tracking-widest text-indigo-600 uppercase">
+            <span className="text-[10px] font-normal tracking-wide text-pink-600 uppercase">
               Product Name
             </span>
 
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 mt-0.5">
+            <h1 className="text-[16px] font-normal tracking-tight text-slate-800 mt-0.5">
               {product.name}
             </h1>
 
-            <p className="text-xs text-slate-600 leading-relaxed mt-1">
+            <p className="text-[11px] font-normal text-slate-500 leading-relaxed mt-1">
               {product.description || "No internal logs written."}
             </p>
           </div>
@@ -137,8 +136,8 @@ function ProductDetail() {
 
             <StatBlock
               icon={<DollarSign className="w-3.5 h-3.5 text-slate-400" />}
-              label="Total Cost (အရင်း)"
-              value={`${totalCost.toLocaleString()} MMK`}
+              label="Cost / Unit (အရင်း)"
+              value={`${totalCost.toLocaleString()} Ks`}
             />
 
             <StatBlock
@@ -159,13 +158,13 @@ function ProductDetail() {
             {/* <StatBlock
               icon={<DollarSign className="w-3.5 h-3.5 text-slate-400" />}
               label="Revenue"
-              value={`${totalRevenue.toLocaleString()} MMK`}
+              value={`${totalRevenue.toLocaleString()} Ks`}
             /> */}
 
             <StatBlock
               icon={<PieChart className="w-3.5 h-3.5 text-slate-400" />}
               label="Net Profit"
-              value={`${ProfitByProduct.toLocaleString()} MMK`}
+              value={`${profit.toLocaleString()} Ks`}
               isStatus
               isActive={profit >= 0}
             />
@@ -173,14 +172,14 @@ function ProductDetail() {
             <StatBlock
               icon={<PieChart className="w-3.5 h-3.5 text-slate-400" />}
               label="Unpaid Orders"
-              value={`${product?.salesStats?.unpaidOrders} `}
+              value={`${Number(product?.salesStats?.unpaidOrders) || 0}`}
               isStatus
               isActive={true}
             />
              <StatBlock
               icon={<PieChart className="w-3.5 h-3.5 text-slate-400" />}
               label="Paid Orders"
-              value={`${product?.salesStats?.paidOrders} `}
+              value={`${Number(product?.salesStats?.paidOrders) || 0}`}
               isStatus
               isActive={true}
             />
@@ -194,8 +193,7 @@ function ProductDetail() {
 
               const price = variant.price || 0;
               const costPrice = variant.initial_price || 0;
-              const cost = initial * costPrice;
-              const profit = initial * price - initial * initial;
+              const variantProfit = sold * (price - costPrice);
               return (
                 <div
                   key={variant._id}
@@ -203,47 +201,57 @@ function ProductDetail() {
                 >
                   {/* LEFT */}
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="h-8 w-8 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600 font-semibold text-xs">
+                    <div className="h-8 w-8 rounded-lg bg-pink-50 flex items-center justify-center text-pink-600 text-[11px] font-normal shrink-0">
                       {variant.size}
                     </div>
 
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-900 truncate">
+                      <p className="text-[13px] font-normal text-slate-800 truncate">
                         {variant.size} · {variant.color}
                       </p>
 
-                      <div className="flex gap-3 mt-0.5 text-[11px] text-slate-500">
-                        <span className="">
-                          Stock :{" "}
-                          <span className=" text-green-400">{initial} </span>
+                      <div className="flex flex-wrap gap-x-3 mt-0.5 text-[11px] font-normal text-slate-400">
+                        <span>
+                          Stock:{" "}
+                          <span className="text-slate-600">{initial}</span>
                         </span>
                         <span>
-                          Remainig :{" "}
-                          <span className=" text-orange-400">{remaining} </span>
+                          Remaining:{" "}
+                          <span className={remaining < 5 ? "text-rose-500" : "text-pink-600"}>{remaining}</span>
                         </span>
                         <span>
-                          Sold : <span className=" text-blue-400">{sold} </span>
+                          Sold: <span className="text-emerald-600">{sold}</span>
                         </span>
+                        {variant.wholesale_prices?.length > 0 && (
+                          <span className="text-pink-600">
+                            Wholesale:{" "}
+                            {variant.wholesale_prices
+                              .slice()
+                              .sort((a, b) => a.min_qty - b.min_qty)
+                              .map((t) => `${t.min_qty}+ → ${Number(t.price).toLocaleString()} Ks`)
+                              .join(" · ")}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
 
                   <div className="text-right shrink-0 leading-tight">
-                    <p className="text-sm font-semibold text-slate-900">
-                      {variant.price.toLocaleString()}MMK
+                    <p className="text-[13px] font-normal text-slate-800">
+                      {price.toLocaleString()} Ks
                     </p>
 
-                    <p className="text-[11px] text-slate-400">
-                      Initial Price {costPrice.toLocaleString()}MMK
+                    <p className="text-[11px] font-normal text-slate-400">
+                      Cost {costPrice.toLocaleString()} Ks
                     </p>
 
-                    {/* <p
-                      className={`text-[11px] font-medium ${
-                        profit >= 0 ? "text-green-600" : "text-red-500"
+                    <p
+                      className={`text-[11px] font-normal ${
+                        variantProfit >= 0 ? "text-emerald-600" : "text-rose-500"
                       }`}
                     >
-                      Profit {profit.toLocaleString()}
-                    </p> */}
+                      Profit {variantProfit.toLocaleString()} Ks
+                    </p>
                   </div>
                 </div>
               );
@@ -273,20 +281,20 @@ function ProductDetail() {
 function StatBlock({ icon, label, value, isStatus, isActive }) {
   return (
     <div className="px-6 py-2 flex flex-col gap-1 rounded-2xl">
-      <span className="text-[9px] font-bold uppercase text-slate-500 tracking-widest flex items-center gap-1.5">
+      <span className="text-[10px] font-normal uppercase text-slate-400 tracking-wide flex items-center gap-1.5">
         {icon} {label}
       </span>
 
       {isStatus ? (
         <span
-          className={`text-[10px] font-medium uppercase ${
+          className={`text-[11px] font-normal ${
             isActive ? "text-emerald-600" : "text-slate-400"
           }`}
         >
           ● {value}
         </span>
       ) : (
-        <span className="text-sm font-semibold text-slate-800">{value}</span>
+        <span className="text-[13px] font-normal text-slate-800">{value}</span>
       )}
     </div>
   );

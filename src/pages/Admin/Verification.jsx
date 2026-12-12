@@ -41,7 +41,7 @@ export default function VerificationList() {
           change: "+6.5% from last week",
           icon: CreditCard,
           bgColor: "bg-blue-50",
-          iconColor: "text-blue-600",
+          iconColor: "text-pink-600",
         },
         {
           title: "Active Sellers",

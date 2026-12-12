@@ -26,11 +26,11 @@ import { Sidebar } from "../components/admin/sidebar";
 
 export default function AdminLayout() {
   return (
-    <div className="min-h-screen bg-gray-50! flex 0">
+    <div className="min-h-screen flex 0">
       <Sidebar />
-      <div className="flex flex-1 w-full flex-col md:ml-64">
+      <div className="flex flex-1 w-full min-w-0 flex-col md:ml-64">
         <Header />
-        <main className="flex-1 md:mt-14  p-4 md:p-6">
+        <main className="flex-1 min-w-0 overflow-x-hidden md:mt-14 p-4 md:p-6">
           <Outlet />
         </main>
       </div>

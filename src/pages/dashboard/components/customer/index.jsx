@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   Table,
   TableBody,
@@ -8,77 +7,55 @@ import {
   TableRow,
 } from "../../../../components/ui/table";
 import { Badge } from "../../../../components/ui/badge";
-import { Button } from "../../../../components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../../../../components/ui/dropdown-menu";
-import { MoreHorizontal, Eye, Edit, Trash2 } from "lucide-react";
 
-export function CustomerTable({ recentCustomers }) {
+export function CustomerTable({ recentCustomers = [] }) {
   return (
-    <div className="bg-[#CFDECA] rounded-3xl p-5 py-4">
-      <div className="mb-1">
-        <h2 className="text-sm font-medium text-gray-700">
-          Customer Management
-        </h2>
-        <p className="text-xs text-gray-500 mt-1">
-          Manage your customers and contact details
-        </p>
+    <div className="bg-white rounded-lg border border-slate-200/70 p-4 h-full">
+      <div className="mb-3">
+        <h2 className="text-[12px] font-normal text-slate-700">Recent Customers</h2>
+        <p className="text-[11px] font-normal text-slate-400">Latest registered customers</p>
       </div>
-      {/* TABLE WRAPPER */}
-      <div className=" rounded-2xl overflow-hidden">
+
+      <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow className=" border-b">
-              <TableHead className=" text-[13px]">Name</TableHead>
-              <TableHead className=" text-[13px]">Phone</TableHead>
-              <TableHead className=" text-[13px]">Status</TableHead>
-              <TableHead className=" text-[13px]">Created</TableHead>
-              {/* <TableHead className="text-right text-[13px]">Actions</TableHead> */}
+            <TableRow className="hover:bg-transparent border-slate-100">
+              <TableHead className="text-[10px] font-normal uppercase tracking-wide text-slate-400">Name</TableHead>
+              <TableHead className="text-[10px] font-normal uppercase tracking-wide text-slate-400">Phone</TableHead>
+              <TableHead className="text-[10px] font-normal uppercase tracking-wide text-slate-400">Status</TableHead>
+              <TableHead className="text-[10px] font-normal uppercase tracking-wide text-slate-400">Joined</TableHead>
             </TableRow>
           </TableHeader>
-
           <TableBody>
             {recentCustomers?.length > 0 ? (
               recentCustomers.map((customer) => (
-                <TableRow
-                  key={customer.id}
-                  className="hover:bg-gray-50 transition text-xs"
-                >
-                  <TableCell className="font-medium text-gray-700 ">
+                <TableRow key={customer._id} className="border-slate-100">
+                  <TableCell className="text-[11px] font-normal text-slate-700 whitespace-nowrap">
                     {customer.name}
                   </TableCell>
-
-                  <TableCell className="text-gray-900 ">
+                  <TableCell className="text-[11px] font-normal text-slate-500 whitespace-nowrap">
                     {customer.phone}
                   </TableCell>
-
                   <TableCell>
                     <Badge
-                      className={
+                      variant="outline"
+                      className={`text-[10px] font-normal capitalize ${
                         customer.status == "active"
-                          ? "bg-green-100 text-green-700"
-                          : "bg-gray-100 text-gray-600"
-                      }
+                          ? "bg-emerald-50 text-emerald-600 border-emerald-100"
+                          : "bg-slate-50 text-slate-500 border-slate-200"
+                      }`}
                     >
                       {customer.status}
                     </Badge>
                   </TableCell>
-
-                  <TableCell className="text-sm text-gray-500">
-                    {new Date(customer.created_at).toLocaleDateString()}
+                  <TableCell className="text-[11px] font-normal text-slate-400 whitespace-nowrap">
+                    {new Date(customer.created_at).toLocaleDateString("en-GB")}
                   </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell
-                  colSpan={5}
-                  className="text-center text-xs py-6 text-gray-500"
-                >
+                <TableCell colSpan={4} className="text-center text-[11px] font-normal py-6 text-slate-400">
                   No customers found
                 </TableCell>
               </TableRow>

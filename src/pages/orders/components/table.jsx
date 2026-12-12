@@ -188,7 +188,7 @@ export function OrderTable() {
               <SelectContent className="rounded-lg shadow-sm border-slate-100">
                 <SelectItem
                   value="all"
-                  className="text-xs text-blue-700 cursor-pointer"
+                  className="text-xs text-pink-600 cursor-pointer"
                 >
                   All
                 </SelectItem>
@@ -245,7 +245,7 @@ export function OrderTable() {
                   className="text-xs text-slate-700 cursor-pointer"
                 >
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />{" "}
+                    <span className="w-1.5 h-1.5 rounded-full bg-pink-500" />{" "}
                     All
                   </span>
                 </SelectItem>
@@ -299,7 +299,7 @@ export function OrderTable() {
                   className="text-xs text-slate-700 cursor-pointer"
                 >
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />{" "}
+                    <span className="w-1.5 h-1.5 rounded-full bg-pink-500" />{" "}
                     All
                   </span>
                 </SelectItem>
@@ -348,7 +348,7 @@ export function OrderTable() {
                   className="text-xs text-slate-700 cursor-pointer"
                 >
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />{" "}
+                    <span className="w-1.5 h-1.5 rounded-full bg-pink-500" />{" "}
                     All
                   </span>
                 </SelectItem>
@@ -407,7 +407,7 @@ export function OrderTable() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 mt-4 md:grid-cols-2 lg:grid-cols-3 gap-2  md:gap-3 ">
+        <div className="grid grid-cols-1 mt-4 md:grid-cols-3 lg:grid-cols-4 gap-2">
           {isLoading ? (
             [...Array(9)].map((_, i) => <OrderCardSkeleton key={i} />)
           ) : orders.length > 0 ? (

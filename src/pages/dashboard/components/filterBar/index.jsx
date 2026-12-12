@@ -20,15 +20,15 @@ function FilterBar({ selectedFilter = "today", setSelectedFilter }) {
             className={`
               whitespace-nowrap
               rounded-full
-              px-4
-              py-2
-              text-xs
-              transition-all
-              duration-200
+              px-3
+              py-1.5
+              text-[11px]
+              font-normal
+              transition-colors
               ${
                 selectedFilter == filter.key
-                  ? "bg-black text-white shadow-md"
-                  : "bg-white text-gray-700 border border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                  ? "bg-pink-500 text-white"
+                  : "bg-white text-slate-500 border border-slate-200 hover:border-pink-200 hover:text-pink-600 hover:bg-pink-50"
               }
             `}
           >

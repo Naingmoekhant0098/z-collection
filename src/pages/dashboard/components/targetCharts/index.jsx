@@ -1,80 +1,73 @@
 import {
   ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
+  PieChart,
+  Pie,
+  Cell,
   Tooltip,
 } from "recharts";
 
-export default function OrderStatusChart({orderStatus}) {
-  const pending = orderStatus?.filter((os)=>os._id=="pending")[0];
-  const completed = orderStatus?.filter((os)=>os._id=="completed")[0];
-  const cancelled = orderStatus?.filter((os)=>os._id=="cancelled")[0];
-  
+export default function OrderStatusChart({ orderStatus }) {
+  const get = (id) => orderStatus?.find((os) => os._id === id)?.count || 0;
+  // Backend statuses are pending / delivered / cancelled ("completed" never existed)
   const data = [
-    { name: "Completed", value: completed ? completed?.count : 0, fill: "#E7E57A" },
-    { name: "Pending", value: pending ? pending?.count : 0, fill: "#8A8A8A" },
-    { name: "Cancelled", value: cancelled ? cancelled?.count : 0, fill: "#B91C1C" },
+    { name: "Delivered", value: get("delivered"), fill: "#10b981" },
+    { name: "Pending", value: get("pending"), fill: "#f59e0b" },
+    { name: "Cancelled", value: get("cancelled"), fill: "#f43f5e" },
   ];
-  return (
-    <div className="bg-[#CFDECA] rounded-3xl p-5 py-4">
-      <div className="mb-3">
-        <h2 className="text-sm font-medium text-gray-700">
-          Order Status Overview
-        </h2>
+  const total = data.reduce((s, d) => s + d.value, 0);
 
-        <p className="text-xs text-gray-500 mt-1">
-          Breakdown of completed, pending and cancelled orders
-        </p>
+  return (
+    <div className="bg-white rounded-lg border border-slate-200/70 p-4 h-full">
+      <div className="mb-3">
+        <h2 className="text-[12px] font-normal text-slate-700">Order Status</h2>
+        <p className="text-[11px] font-normal text-slate-400">For the selected period</p>
       </div>
 
-      <div className="h-[220px]">
+      <div className="relative h-[170px]">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} barCategoryGap="35%">
-            <XAxis
-              dataKey="name"
-              axisLine={false}
-              tickLine={false}
-              tickMargin={6}
-              fontSize={11}
-            />
-
-            <YAxis hide />
-
+          <PieChart>
+            <Pie
+              data={data}
+              dataKey="value"
+              nameKey="name"
+              innerRadius={52}
+              outerRadius={78}
+              paddingAngle={3}
+              cornerRadius={4}
+              stroke="none"
+            >
+              {data.map((entry) => (
+                <Cell key={entry.name} fill={entry.fill} />
+              ))}
+            </Pie>
             <Tooltip
-            cursor={false} 
+              formatter={(value, name) => [`${Number(value || 0).toLocaleString()} orders`, name]}
               contentStyle={{
-                fontSize: 12,
-                border: "none",
-                boxShadow: "none",
+                fontSize: 11,
+                border: "1px solid #f1f5f9",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.06)",
                 borderRadius: "8px",
               }}
             />
-
-            <Bar dataKey="value" radius={[10, 10, 0, 0]}>
-              {data.map((entry, index) => (
-                <cell key={`cell-${index}`} fill={entry.fill} />
-              ))}
-            </Bar>
-          </BarChart>
+          </PieChart>
         </ResponsiveContainer>
+        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+          <span className="text-[16px] font-normal text-slate-800">{total.toLocaleString()}</span>
+          <span className="text-[10px] font-normal text-slate-400">total orders</span>
+        </div>
       </div>
-      <div className="flex gap-6 mt-2 text-xs">
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-green-500" />
-          <span>Completed</span>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-yellow-500" />
-          <span>Pending</span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-red-500" />
-          <span>Cancelled</span>
-        </div>
+      <div className="space-y-1.5 mt-3">
+        {data.map((d) => (
+          <div key={d.name} className="flex items-center gap-2 text-[11px] font-normal text-slate-500">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: d.fill }} />
+            <span className="flex-1">{d.name}</span>
+            <span className="text-slate-700">{d.value.toLocaleString()}</span>
+            <span className="text-slate-400 w-9 text-right">
+              {total ? `${Math.round((d.value / total) * 100)}%` : "0%"}
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   );

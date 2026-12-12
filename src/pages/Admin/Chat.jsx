@@ -18,7 +18,7 @@ export default function Chat() {
           change: "+2% from yesterday",
           icon: Users,
           bgColor: "bg-blue-50",
-          iconColor: "text-blue-600",
+          iconColor: "text-pink-600",
         },
         {
           title: "Active Chats",

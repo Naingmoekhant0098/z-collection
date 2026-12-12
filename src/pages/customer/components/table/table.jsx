@@ -8,6 +8,7 @@ import {
 } from "../../../../components/ui/breadcrumb";
 
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { UserDialog } from "../form";
 import { UserService } from "../../../../services/UserService";
@@ -20,6 +21,7 @@ import { Input } from "../../../../components/ui/input";
 import CustomPagination from "../../../../components/pagination/pagination";
 
 export function CustomerTable() {
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [users, setUsers] = useState(null);
@@ -78,21 +80,40 @@ export function CustomerTable() {
   };
 
   return (
-    <div className=" mt-2 md:mt-0">
-    
-      <div className="flex flex-row justify-between gap-3 mb-4 mt-4">
-        <div className="relative md:max-w-xs flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-gray-400" />
+    <div className="mt-2 md:mt-0 min-w-0">
+      <Breadcrumb className="mb-3 md:mb-4">
+        <BreadcrumbList className="text-[11px] gap-1.5">
+          <BreadcrumbItem>
+            <BreadcrumbLink
+              href="/"
+              onClick={(e) => { e.preventDefault(); navigate("/"); }}
+            >
+              Dashboard
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage className="text-slate-700">Customers</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <div className="flex flex-wrap justify-between gap-2 mb-3">
+        <div className="relative w-full sm:w-64">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
           <Input
             value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Search users..."
-            className="pl-10 text-xs  rounded-2xl h-10"
+            onChange={(e) => {
+              setSearchText(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search customers..."
+            className="pl-9 h-9 text-[11px] font-normal border-slate-200 rounded-lg bg-white"
           />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 mt-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 min-w-0">
         {loading ? (
           [...Array(9)].map((_, i) => <UserCardSkeleton key={i} />)
         ) : users?.length > 0 ? (
@@ -108,8 +129,8 @@ export function CustomerTable() {
             />
           ))
         ) : (
-          <div className="col-span-1 md:col-span-2 lg:col-span-3 py-20 text-center text-gray-400 text-sm bg-white border border-slate-100 rounded-xl">
-            No orders found
+          <div className="col-span-full py-12 text-center text-slate-400 text-[11px] font-normal bg-white border border-slate-200/70 rounded-lg">
+            No customers found
           </div>
         )}
       </div>

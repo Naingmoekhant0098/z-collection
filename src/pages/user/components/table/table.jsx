@@ -12,6 +12,8 @@ import {
 } from "../../../../components/ui/breadcrumb";
 
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import customToast from "../../../../components/customToast";
 import { Input } from "../../../../components/ui/input";
 import { UserDialog } from "../form";
 import { UserService } from "../../../../services/UserService";
@@ -20,6 +22,7 @@ import UserCard from "../card";
 import { UpdatePasswordDialog } from "../update_password";
 
 export function UserTable() {
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [users, setUsers] = useState(null);
@@ -49,7 +52,7 @@ export function UserTable() {
         setUsers(response.data?.data || []);
       }
     } catch (error) {
-      customToast.error("Error Fetching Categories");
+      customToast.error("Error Fetching Users");
     } finally {
       setIsLoading(false);
     }
@@ -71,52 +74,73 @@ export function UserTable() {
     setSelectedUser(user);
   };
 
-  return (
-    <div className=" mt-2 md:mt-0">
- 
+  const filteredUsers = (users || []).filter((user) => {
+    if (!searchText) return true;
+    const q = searchText.toLowerCase();
+    return (
+      user?.name?.toLowerCase().includes(q) ||
+      user?.email?.toLowerCase().includes(q)
+    );
+  });
 
-      <div className="flex flex-row justify-between gap-3 mb-4 mt-5">
-        <div className="relative max-w-xs flex-1">
-          {/* <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+  return (
+    <div className="mt-2 md:mt-0 min-w-0">
+      <Breadcrumb className="mb-3 md:mb-4">
+        <BreadcrumbList className="text-[11px] gap-1.5">
+          <BreadcrumbItem>
+            <BreadcrumbLink
+              href="/"
+              onClick={(e) => { e.preventDefault(); navigate("/"); }}
+            >
+              Dashboard
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage className="text-slate-700">Users</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <div className="flex flex-wrap justify-between gap-2 mb-3">
+        <div className="relative w-full sm:w-64">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
           <Input
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             placeholder="Search users..."
-            className="pl-8 text-xs h-8"
-          /> */}
+            className="pl-9 h-9 text-[11px] font-normal border-slate-200 rounded-lg bg-white"
+          />
         </div>
         <div>
           <Button
             onClick={() => {
               setType("create");
-              // setSelectedCategory(null);
               setIsOpen(true);
             }}
-            className="bg-main text-white font-normal rounded-4xl py-2! text-xs"
+            className="bg-pink-500 hover:bg-pink-600 text-white h-9 text-[11px] font-normal rounded-lg"
           >
-            <Plus className="w-4 h-4 mr-1" /> Add User
+            <Plus className="w-3.5 h-3.5 mr-1" /> Add User
           </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 min-w-0">
         {loading ? (
-          [...Array(9)].map((_, i) => <UserCardSkeleton key={i} />)
-        ) : users?.length > 0 ? (
-          users?.map((user) => (
+          [...Array(8)].map((_, i) => <UserCardSkeleton key={i} />)
+        ) : filteredUsers?.length > 0 ? (
+          filteredUsers?.map((user) => (
             <UserCard
               key={user._id}
               user={user}
               handleOpenEdit={handleOpenEdit}
               handleOpenPasswordUpdate={handleOpenPasswordUpdate}
-
-              // onDelete={(targetOrder) => handleYourDeleteModal(targetOrder)}
-              // onEdit={(orderId) => handleYourEditRedirect(orderId)}
+              refresh={fetchUsers}
             />
           ))
         ) : (
-          <div className="col-span-1 md:col-span-2 lg:col-span-3 py-20 text-center text-gray-400 text-sm bg-white border border-slate-100 rounded-xl">
-            No orders found
+          <div className="col-span-full py-12 text-center text-slate-400 text-[11px] font-normal bg-white border border-slate-200/70 rounded-lg">
+            No users found
           </div>
         )}
       </div>

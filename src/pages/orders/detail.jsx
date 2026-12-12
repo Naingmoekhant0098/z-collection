@@ -17,6 +17,14 @@ import {
 import QRCode from "react-qr-code";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useReactToPrint } from "react-to-print";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "../../components/ui/breadcrumb";
 import { OrderService } from "../../services/OrderService";
 import BluetoothPrinterService from "./services/BluetoothPrinterService";
 import customToast from "../../components/customToast";
@@ -143,7 +151,7 @@ export default function MinimalistOrderDetail() {
   const currentPaymentStatus = order?.status?.toLowerCase() || "pending";
 
   return (
-    <main className="flex-1 overflow-y-auto mt-16 md:mt-0   min-h-screen text-slate-800">
+    <main className="flex-1 overflow-y-auto overflow-x-hidden min-w-0 mt-11 md:mt-0   min-h-screen text-slate-800">
       <div className="hidden">
         <div
           ref={voucherRef}
@@ -201,26 +209,54 @@ export default function MinimalistOrderDetail() {
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto space-y-0 md:space-y-5">
+      <div className="max-w-6xl mx-auto space-y-3 md:space-y-4 min-w-0">
+        <Breadcrumb className="mb-1">
+          <BreadcrumbList className="text-[11px] gap-1.5">
+            <BreadcrumbItem>
+              <BreadcrumbLink
+                href="/"
+                onClick={(e) => { e.preventDefault(); navigate("/"); }}
+              >
+                Dashboard
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbLink
+                href="/orders"
+                onClick={(e) => { e.preventDefault(); navigate("/orders"); }}
+              >
+                Orders
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage className="text-slate-700">
+                {order?.order_number || displayId}
+              </BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-1">
           <div className="flex items-start gap-3 min-w-0">
             <div
               onClick={() => navigate(-1)}
-              className="p-2 bg-white rounded-lg border border-slate-200 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer shrink-0 mt-0.5 shadow-xs"
+              className="p-2 bg-white rounded-lg border border-slate-200/70 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer shrink-0 mt-0.5"
             >
               <ArrowLeft className="w-4 h-4" />
             </div>
 
             <div className="space-y-1 w-full ">
               <div className="flex flex-wrap justify-between w-full items-center gap-2">
-                <h1 className="text-base sm:text-lg md:text-xl font-bold text-slate-900 tracking-tight whitespace-nowrap">
+                <h1 className="text-[15px] font-normal text-slate-800 tracking-tight truncate">
                   Order ID:{" "}
-                  <span className="font-mono text-slate-600 font-semibold">
+                  <span className="text-pink-600">
                     {order?.royal_order_number || displayId}
                   </span>
                 </h1>
                 <span
-                  className={`text-[10px] uppercase font-bold tracking-wide px-2.5 py-0.5 rounded-full border shrink-0 ${
+                  className={`text-[10px] uppercase font-normal tracking-wide px-2.5 py-0.5 rounded-full border shrink-0 ${
                     paymentStatusColors[currentPaymentStatus] ||
                     "bg-slate-50 text-slate-500"
                   }`}
@@ -228,7 +264,7 @@ export default function MinimalistOrderDetail() {
                   {currentPaymentStatus}
                 </span>
               </div>
-              <p className="text-xs font-medium text-slate-400">
+              <p className="text-xs font-normal text-slate-400">
                 {formattedDate}
               </p>
             </div>
@@ -237,10 +273,10 @@ export default function MinimalistOrderDetail() {
           <div className="flex items-center gap-2 pl-11 md:pl-0 flex-wrap">
             <button
               onClick={() => setShowPrinterControls(!showPrinterControls)}
-              className={`hidden md:flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-colors shadow-xs ${
+              className={`hidden md:flex items-center gap-2 px-4 h-9 rounded-lg text-[11px] font-normal transition-colors ${
                 printerConnected
                   ? "bg-green-100 text-green-700 hover:bg-green-200"
-                  : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
+                  : "bg-white border border-slate-200/70 text-slate-700 hover:bg-slate-50"
               }`}
             >
               <Bluetooth
@@ -254,7 +290,7 @@ export default function MinimalistOrderDetail() {
             <button
               onClick={handleBluetoothPrint}
               disabled={!printerConnected || isPrinting || !order}
-              className="hidden md:flex items-center justify-center gap-2 bg-main text-white px-4 py-2 rounded-xl text-xs font-semibold hover:bg-slate-800 active:scale-95 transition-all cursor-pointer shadow-xs disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+              className="hidden md:flex items-center justify-center gap-2 bg-pink-500 text-white px-4 h-9 rounded-lg text-[11px] font-normal hover:bg-pink-600 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>{isPrinting ? "Printing..." : "Bluetooth Print"}</span>
@@ -262,7 +298,7 @@ export default function MinimalistOrderDetail() {
 
             {/* <button
               onClick={handlePrint}
-              className="w-full sm:w-auto hidden md:block flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-xl text-xs font-semibold hover:bg-slate-50 active:scale-95 transition-all cursor-pointer shadow-xs"
+              className="w-full sm:w-auto hidden md:block flex items-center justify-center gap-2 bg-white border border-slate-200/70 text-slate-700 px-4 py-2 rounded-xl text-xs font-normal hover:bg-slate-50 active:scale-95 transition-all cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print Invoice</span>
@@ -271,7 +307,7 @@ export default function MinimalistOrderDetail() {
         </div>
 
         {showPrinterControls && (
-          <div className="p-4 rounded-xl border border-slate-200 bg-white shadow-sm mx-1">
+          <div className="p-3 rounded-lg border border-slate-200/70 bg-white shadow-none mx-1">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center gap-3">
                 <div
@@ -279,7 +315,7 @@ export default function MinimalistOrderDetail() {
                     printerConnected ? "bg-green-500" : "bg-red-500"
                   }`}
                 />
-                <span className="text-sm font-medium">
+                <span className="text-[12px] font-normal text-slate-700">
                   Printer Status:{" "}
                   {printerConnected ? "Connected" : "Disconnected"}
                 </span>
@@ -294,14 +330,14 @@ export default function MinimalistOrderDetail() {
                   <button
                     onClick={connectPrinter}
                     disabled={isConnecting}
-                    className="flex items-center gap-2 text-sm bg-main text-white px-4 py-2 rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50"
+                    className="flex items-center gap-2 text-[11px] font-normal bg-pink-500 text-white px-4 h-9 rounded-lg hover:bg-pink-600 transition-colors disabled:opacity-50"
                   >
                     {isConnecting ? "Connecting..." : "Connect Printer"}
                   </button>
                 ) : (
                   <button
                     onClick={disconnectPrinter}
-                    className="flex items-center gap-2 text-sm bg-red-100 hover:bg-red-200 text-red-600 px-4 py-2 rounded-lg transition-colors"
+                    className="flex items-center gap-2 text-[11px] font-normal bg-rose-50 hover:bg-rose-100 text-rose-600 px-4 h-9 rounded-lg transition-colors"
                   >
                     <X className="w-4 h-4" />
                     Disconnect
@@ -314,12 +350,12 @@ export default function MinimalistOrderDetail() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-2 items-start">
           <div className="lg:col-span-2 space-y-2">
-            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+            <div className="bg-white border border-slate-200/70 rounded-lg overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/40">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <h2 className="text-[10px] font-normal uppercase tracking-wide text-slate-400">
                   Order Items
                 </h2>
-                <span className="text-xs font-medium text-slate-400">
+                <span className="text-xs font-normal text-slate-400">
                   {order?.items?.length || 0} ITEMS
                 </span>
               </div>
@@ -342,29 +378,29 @@ export default function MinimalistOrderDetail() {
                         )}
                       </div>
                       <div className="min-w-0">
-                        <h3 className="text-sm font-semibold text-slate-900 truncate tracking-tight">
+                        <h3 className="text-[13px] font-normal text-slate-800 truncate tracking-tight">
                           {item?.product_id?.name ||
                             item?.name ||
                             "Product Item"}
                         </h3>
-                        <p className="text-[11px] font-medium text-slate-400 uppercase tracking-tight mt-0.5">
+                        <p className="text-[11px] font-normal text-slate-400 uppercase tracking-tight mt-0.5">
                           Size:{" "}
-                          <span className="text-slate-600 font-semibold">
+                          <span className="text-slate-600 font-normal">
                             {item?.size || "—"}
                           </span>{" "}
                           &bull; Color:{" "}
-                          <span className="text-slate-600 font-semibold">
+                          <span className="text-slate-600 font-normal">
                             {item?.color || "—"}
                           </span>{" "}
                           &bull; QTY:{" "}
-                          <span className="text-slate-600 font-semibold">
+                          <span className="text-slate-600 font-normal">
                             {item?.quantity || "—"}
                           </span>
                         </p>
                       </div>
                     </div>
                     <div className="text-right shrink-0 flex items-center gap-6">
-                      <span className="text-sm font-bold text-slate-900 tracking-tight min-w-[70px]">
+                      <span className="text-[13px] font-normal text-slate-800 tracking-tight min-w-[70px]">
                         {(item?.price * item?.quantity).toLocaleString()} Ks
                       </span>
                     </div>
@@ -373,11 +409,11 @@ export default function MinimalistOrderDetail() {
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 pb-2 border-b border-slate-100">
+            <div className="bg-white border border-slate-200/70 rounded-lg p-5 space-y-4">
+              <h2 className="text-[10px] font-normal uppercase tracking-wide text-slate-400 pb-2 border-b border-slate-100">
                 Order Summary
               </h2>
-              <div className="space-y-2.5 text-xs font-medium">
+              <div className="space-y-2.5 text-xs font-normal">
                 <div className="flex justify-between text-slate-500">
                   <span>
                     Subtotal (
@@ -385,13 +421,13 @@ export default function MinimalistOrderDetail() {
                       0}{" "}
                     items)
                   </span>
-                  <span className="text-slate-800 font-semibold">
+                  <span className="text-slate-800 font-normal">
                     {order?.total_amount?.toLocaleString()} Ks
                   </span>
                 </div>
                 <div className="flex justify-between text-slate-500">
                   <span>Shipping &amp; Logistics Handling</span>
-                  <span className="text-emerald-600 font-semibold">
+                  <span className="text-emerald-600 font-normal">
                     Free Shipping
                   </span>
                 </div>
@@ -400,8 +436,8 @@ export default function MinimalistOrderDetail() {
                   <span className="text-slate-400">0.00 Ks</span>
                 </div>
                 <div className="flex justify-between items-center pt-3 border-t border-slate-100 text-slate-900">
-                  <span className="text-sm font-bold">Total Bill</span>
-                  <span className="text-base font-extrabold tracking-tight">
+                  <span className="text-sm font-normal">Total Bill</span>
+                  <span className="text-[15px] font-normal text-pink-600 tracking-tight">
                     {order?.total_amount?.toLocaleString()} Ks
                   </span>
                 </div>
@@ -410,11 +446,11 @@ export default function MinimalistOrderDetail() {
           </div>
 
           <div className="space-y-2">
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-2.5">
+            <div className="bg-white border border-slate-200/70 rounded-lg p-5 space-y-3">
+              <h2 className="text-[10px] font-normal uppercase tracking-wide text-slate-400 border-b border-slate-100 pb-2.5">
                 Customer Information
               </h2>
-              <div className="space-y-2.5 text-xs font-medium text-slate-700">
+              <div className="space-y-2.5 text-xs font-normal text-slate-700">
                 <div className="flex items-center gap-2.5">
                   <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span>
@@ -439,10 +475,10 @@ export default function MinimalistOrderDetail() {
                   </span>
                 </div>
 
-                <div className="flex gap-2.5 text-xs font-medium text-slate-700 items-start leading-relaxed">
+                <div className="flex gap-2.5 text-xs font-normal text-slate-700 items-start leading-relaxed">
                   <MapPin className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-slate-800 font-semibold">
+                    <p className="text-slate-800 font-normal">
                       {order?.city || "Unknown City"}
                     </p>
                     <p className="text-slate-500 text-[11px] mt-0.5">
@@ -453,12 +489,12 @@ export default function MinimalistOrderDetail() {
                 </div>
               </div>
             </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col items-center justify-center text-center space-y-2.5">
+            <div className="bg-white border border-slate-200/70 rounded-lg p-5 flex flex-col items-center justify-center text-center space-y-2.5">
               <div className="p-2 bg-slate-50 border border-slate-100 rounded-lg">
                 <QRCode size={80} value={fullUrl} fgColor="#1e293b" />
               </div>
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <p className="text-[10px] font-normal uppercase tracking-wider text-slate-400">
                   Verification Endpoint
                 </p>
                 <p className="text-[11px] text-slate-500 mt-0.5 max-w-[180px]">
@@ -470,10 +506,10 @@ export default function MinimalistOrderDetail() {
             <div className="grid grid-cols-1 md:hidden gap-2">
               <button
                 onClick={() => setShowPrinterControls(!showPrinterControls)}
-                className={`w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-colors shadow-xs ${
+                className={`w-full flex items-center justify-center gap-2 px-4 h-9 rounded-lg text-[11px] font-normal transition-colors ${
                   printerConnected
                     ? "bg-green-100 text-green-700 hover:bg-green-200"
-                    : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
+                    : "bg-white border border-slate-200/70 text-slate-700 hover:bg-slate-50"
                 }`}
               >
                 <Bluetooth
@@ -487,7 +523,7 @@ export default function MinimalistOrderDetail() {
               <button
                 onClick={handleBluetoothPrint}
                 disabled={!printerConnected || isPrinting || !order}
-                className="w-full flex items-center justify-center gap-2 bg-main text-white px-4 py-2 rounded-xl text-xs font-semibold hover:bg-slate-800 active:scale-95 transition-all cursor-pointer shadow-xs disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+                className="w-full flex items-center justify-center gap-2 bg-pink-500 text-white px-4 h-9 rounded-lg text-[11px] font-normal hover:bg-pink-600 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>{isPrinting ? "Printing..." : "Bluetooth Print"}</span>
@@ -495,7 +531,7 @@ export default function MinimalistOrderDetail() {
 
               {/* <button
                 onClick={handlePrint}
-                className="w-full flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-xl text-xs font-semibold hover:bg-slate-50 active:scale-95 transition-all cursor-pointer shadow-xs"
+                className="w-full flex items-center justify-center gap-2 bg-white border border-slate-200/70 text-slate-700 px-4 py-2 rounded-xl text-xs font-normal hover:bg-slate-50 active:scale-95 transition-all cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Print Invoice</span>

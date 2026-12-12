@@ -55,7 +55,7 @@ const data = [
         </div>
         <div className="flex justify-between mt-4 text-sm">
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+            <div className="w-3 h-3 bg-pink-500 rounded-full"></div>
             <span className="text-gray-600">Last Month</span>
             <span className="font-semibold">$3,004</span>
           </div>

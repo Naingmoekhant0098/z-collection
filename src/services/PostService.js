@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useBaseService } from "./BaseService";
+import api from "../api/api";
 import Cookie from "js-cookie";
 
 export const ProductService = () => {
@@ -8,6 +9,10 @@ export const ProductService = () => {
 
   return {
     ...base,
+    fetchWholesale: async (params) => {
+      const response = await api.get("/products/wholesale", { params });
+      return response.data;
+    },
     generateExcelProduct: async (params) => {
       const token = Cookie.get("token");
       try {

@@ -2746,7 +2746,7 @@ function CreateOrEditOrder() {
                         <span
                           className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
                             formData.is_external
-                              ? "bg-blue-100 text-blue-700"
+                              ? "bg-blue-100 text-pink-600"
                               : "bg-slate-200 text-slate-600"
                           }`}
                         >
@@ -3144,7 +3144,7 @@ function CreateOrEditOrder() {
                   <span
                     className={`font-semibold ${
                       formData.is_external
-                        ? "text-blue-600"
+                        ? "text-pink-600"
                         : "text-slate-800"
                     }`}
                   >

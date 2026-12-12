@@ -1,95 +1,85 @@
 import {
   ResponsiveContainer,
-  LineChart,
-  Line,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
   Tooltip,
+  CartesianGrid,
 } from "recharts";
 
 export default function RevenueChart({ yearCompareData = [] }) {
-  const date = new Date();
-  const currentYear = date.getFullYear();
+  const currentYear = new Date().getFullYear();
 
   return (
-    <div className="bg-[#E9EDF3] rounded-3xl p-5 py-4">
+    <div className="bg-white rounded-lg border border-slate-200/70 p-4 h-full">
       <div className="mb-3">
-        <h2 className="text-sm font-medium text-gray-700">
-          Revenue Comparison ({currentYear - 1} vs {currentYear})
+        <h2 className="text-[12px] font-normal text-slate-700">
+          Revenue — Last 6 Months
         </h2>
-
-        <p className="text-xs text-gray-500 mt-1">
-          Year-over-year monthly revenue comparison
+        <p className="text-[11px] font-normal text-slate-400">
+          {currentYear - 1} vs {currentYear} (Ks)
         </p>
       </div>
 
-      <div className="h-[200px]">
+      <div className="h-[220px]">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart
-            data={yearCompareData}
-            margin={{
-              top: 20,
-              right: 20,
-              left: 0,
-              bottom: 20,
-            }}
-          >
-            {/* FIX 1: month not name */}
+          <AreaChart data={yearCompareData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <defs>
+              <linearGradient id="pinkRevenue" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#ec4899" stopOpacity={0.25} />
+                <stop offset="100%" stopColor="#ec4899" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke="#f1f5f9" />
             <XAxis
               dataKey="month"
               axisLine={false}
               tickLine={false}
-              tickMargin={10}
-              fontSize={13}
+              tickMargin={8}
+              tick={{ fontSize: 10, fill: "#94a3b8" }}
               interval={0}
-              padding={{ left: 16, right: 0 }}
             />
-
             <YAxis hide />
-
             <Tooltip
-              formatter={(value) => {
-                const num = Number(value || 0);
-                return [`${num.toLocaleString()} MMK`];
-              }}
+              formatter={(value) => [`${Number(value || 0).toLocaleString()} Ks`]}
               contentStyle={{
-                fontSize: 12,
-                border: "none",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                fontSize: 11,
+                border: "1px solid #f1f5f9",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.06)",
                 borderRadius: "8px",
               }}
             />
-
-            <Line
-              type="natural"
-              dataKey={currentYear - 1}
-              stroke="#CFDECA"
-              strokeWidth={4}
+            <Area
+              type="monotone"
+              dataKey={String(currentYear - 1)}
+              name={String(currentYear - 1)}
+              stroke="#cbd5e1"
+              strokeWidth={1.5}
+              strokeDasharray="5 5"
+              fill="transparent"
               dot={false}
             />
-
-            <Line
-              type="natural"
-              dataKey={currentYear}
-              stroke="#8A8A8A"
-              strokeWidth={3}
-              strokeDasharray="8 8"
+            <Area
+              type="monotone"
+              dataKey={String(currentYear)}
+              name={String(currentYear)}
+              stroke="#ec4899"
+              strokeWidth={2}
+              fill="url(#pinkRevenue)"
               dot={false}
             />
-          </LineChart>
+          </AreaChart>
         </ResponsiveContainer>
       </div>
 
-      <div className="flex gap-8 text-xs mt-2">
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-[#E7E57A]" />
-          <span>{currentYear - 1}</span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-gray-500" />
-          <span>{currentYear}</span>
-        </div>
+      <div className="flex gap-5 text-[11px] font-normal text-slate-500 mt-2">
+        <span className="flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-pink-500" /> {currentYear}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-slate-300" /> {currentYear - 1}
+        </span>
       </div>
     </div>
   );

@@ -86,7 +86,7 @@ export function PostDetail({ isOpen, handleClose, post }) {
                 {displayTags.map((tag, index) => (
                   <span
                     key={index}
-                    className="flex items-center px-4 py-1.5 bg-black text-white text-xs font-semibold rounded-full shadow-sm"
+                    className="flex items-center px-4 py-1.5 bg-pink-500 text-white text-xs font-semibold rounded-full shadow-sm"
                   >
                     <Tag className="h-3 w-3 mr-1.5" />
                     {tag}
