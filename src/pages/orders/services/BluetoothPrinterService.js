@@ -161,137 +161,62 @@ class BluetoothPrinterService {
     }
   }
 
-  // Helper to convert HTML5 canvas image context into ESC/POS raster bit image commands (GS v 0)
-  convertCanvasToEscPos(canvas) {
-    const ctx = canvas.getContext("2d");
-    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const data = imgData.data;
+  // Previous (working) receipt format: plain text, Customer Information
+  // only. This is the format saved in
+  // src/pages/orders/components/test.txt (RecipeGenerator.generateReceipt).
+  // The canvas/raster (GS v 0) format that replaced it printed blank
+  // paper on this printer, so text printing is restored here.
+  generateReceiptText(orderData) {
+    const lines = [];
+    const width = 42;
 
-    const widthBytes = Math.ceil(canvas.width / 8);
-    const escPosData = [];
-
-    // ESC/POS Command: GS v 0 m xL xH yL yH
-    escPosData.push(
-      0x1d,
-      0x76,
-      0x30,
-      0,
-      widthBytes & 0xff,
-      (widthBytes >> 8) & 0xff,
-      canvas.height & 0xff,
-      (canvas.height >> 8) & 0xff
-    );
-
-    for (let y = 0; y < canvas.height; y++) {
-      for (let x = 0; x < widthBytes; x++) {
-        let byte = 0;
-        for (let bit = 0; bit < 8; bit++) {
-          const pixelX = x * 8 + bit;
-          if (pixelX < canvas.width) {
-            const pixelIndex = (y * canvas.width + pixelX) * 4;
-            const isBlack = data[pixelIndex] < 128; // Simple thresholding
-            if (isBlack) {
-              byte |= 1 << (7 - bit);
-            }
-          }
-        }
-        escPosData.push(byte);
-      }
-    }
-    return new Uint8Array(escPosData);
+    lines.push("Customer Information");
+    lines.push("-".repeat(width));
+    lines.push(`Name : ${orderData.name || "N/A"}`);
+    lines.push(`Phone : ${orderData.phone || "N/A"}`);
+    lines.push(`City : ${orderData.city || "N/A"}`);
+    lines.push(`Address : ${orderData.address || "N/A"}`);
+    lines.push("");
+    lines.push("-".repeat(width));
+    lines.push("\n\n\n");
+    return lines.join("\n");
   }
 
-  // Generate receipt as canvas image with large text
-  generateReceiptCanvas(orderData) {
-    const canvas = document.createElement("canvas");
-    canvas.width = 384; // 58mm width
-    canvas.height = 400; // Increased height for Myanmar text
-
-    const ctx = canvas.getContext("2d");
-
-    // Clear Canvas to Pure White
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#000000";
-
-    const fontPrimary = '"Pyidaungsu", "Myanmar3", "Segoe UI", sans-serif';
-    ctx.textAlign = "center";
-
-    // Title - Shop Name (BIG & BOLD)
-    ctx.font = `bold 32px ${fontPrimary}`;
-    ctx.fillText("Z Collection", 192, 50);
-
-    // Divider line
-    ctx.font = `bold 16px ${fontPrimary}`;
-    ctx.fillText("=========================", 192, 80);
-
-    // Customer Name
-    ctx.font = `bold 22px ${fontPrimary}`;
-    ctx.fillText(`အမည် - ${orderData.name || "N/A"}`, 192, 120);
-
-    // Phone
-    ctx.font = `bold 22px ${fontPrimary}`;
-    ctx.fillText(`ဖုန်း - ${orderData.phone || "N/A"}`, 192, 160);
-
-    ctx.font = `bold 22px ${fontPrimary}`;
-    const address = `လိပ်စာ - ${orderData.address}၊ ${orderData.city || ""}`;
-    const maxWidth = 340;
-    let lines = [];
-    let currentLine = "";
-
-    for (let char of address) {
-      const testLine = currentLine + char;
-      const metrics = ctx.measureText(testLine);
-      if (metrics.width > maxWidth && currentLine.length > 0) {
-        lines.push(currentLine);
-        currentLine = char;
-      } else {
-        currentLine = testLine;
-      }
-    }
-    if (currentLine) lines.push(currentLine);
-
-    let yPos = 200;
-    lines.forEach((line, index) => {
-      ctx.fillText(line, 192, yPos + index * 28);
-    });
-    const summaryY = 200 + lines.length * 28 + 30;
-    ctx.font = `bold 20px ${fontPrimary}`;
-    ctx.fillText("-------------------------", 192, summaryY);
-
-    return canvas;
-  }
-
-  async printReceiptWithCanvas(orderData) {
+  // Previous (working) text printing: UTF-8 encode, send in 100-byte
+  // chunks, then feed the paper. Restored from test.txt printReceipt().
+  async printReceipt(text) {
     if (!this.isConnected || !this.characteristic) {
       throw new Error("Printer not connected");
     }
 
     try {
-      // Generate canvas with receipt data
-      const canvas = this.generateReceiptCanvas(orderData);
+      const encoder = new TextEncoder();
+      const data = encoder.encode(text);
 
-      // Convert canvas to ESC/POS image commands
-      const imageBuffer = this.convertCanvasToEscPos(canvas);
-
-      // Send image data in chunks
-      const CHUNK_SIZE = 128;
-      for (let i = 0; i < imageBuffer.length; i += CHUNK_SIZE) {
-        const chunk = imageBuffer.slice(i, i + CHUNK_SIZE);
+      const chunkSize = 100;
+      for (let i = 0; i < data.length; i += chunkSize) {
+        const chunk = data.slice(i, Math.min(i + chunkSize, data.length));
         await this.characteristic.writeValue(chunk);
-        await new Promise((resolve) => setTimeout(resolve, 25));
+        await new Promise((resolve) => setTimeout(resolve, 50));
       }
 
-      // Feed and cut commands
-      const feedCommand = new Uint8Array([0x1b, 0x64, 0x04]);
-      await this.characteristic.writeValue(feedCommand);
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      const feedCommands = new Uint8Array([0x1b, 0x64, 0x03]);
+      await this.characteristic.writeValue(feedCommands);
 
       return true;
     } catch (error) {
       console.error("Print error:", error);
       throw error;
     }
+  }
+
+  // Kept under its existing name so the current callers
+  // (create_order.jsx, detail.jsx) work unchanged, but it now prints the
+  // previous text format instead of sending a canvas raster image
+  // (which came out as empty paper).
+  async printReceiptWithCanvas(orderData) {
+    const receiptText = this.generateReceiptText(orderData || {});
+    return this.printReceipt(receiptText);
   }
 
   disconnect() {
