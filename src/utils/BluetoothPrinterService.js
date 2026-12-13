@@ -342,7 +342,7 @@ class BluetoothPrinterService {
 
     const lineHeight = 36;
     const firstLineY = 112;
-    canvas.height = firstLineY + fieldLines.length * lineHeight + 30;
+    canvas.height = firstLineY + fieldLines.length * lineHeight + 72;
 
     // Clear canvas to pure white (transparent pixels read as black).
     ctx.fillStyle = "#FFFFFF";
@@ -403,9 +403,9 @@ class BluetoothPrinterService {
     // Send only bands containing ink (see convertCanvasToEscPosBanded):
     // most of the canvas is all-white rows that raster would otherwise
     // transmit 48 zero bytes at a time. Keep 12 blank rows between
-    // bands so the printed lines keep generous spacing, and 48 blank
+    // bands so the printed lines keep generous spacing, and 96 blank
     // rows after the last line (Address) as space below it.
-    const imageBuffer = this.convertCanvasToEscPosBanded(canvas, 12, 48);
+    const imageBuffer = this.convertCanvasToEscPosBanded(canvas, 12, 96);
 
     // 20-byte writes are the proven-safe transport (Test Print segment
     // C), but they are slow; use up to 48-byte writes when this link
