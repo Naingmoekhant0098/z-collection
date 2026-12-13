@@ -50,7 +50,7 @@
 // import { ProductService } from "../../../services/PostService";
 // import { OrderService } from "../../../services/OrderService";
 // import LoadingOverlay from "../../../components/Loading";
-// import BluetoothPrinterService from "../services/BluetoothPrinterService";
+// import BluetoothPrinterService from "../../../utils/BluetoothPrinterService";
 
 // function CreateOrEditOrder() {
 //   const navigate = useNavigate();
@@ -1122,7 +1122,7 @@ import customToast from "../../../components/customToast";
 import { ProductService } from "../../../services/PostService";
 import { OrderService } from "../../../services/OrderService";
 import LoadingOverlay from "../../../components/Loading";
-import BluetoothPrinterService from "../services/BluetoothPrinterService";
+import BluetoothPrinterService from "../../../utils/BluetoothPrinterService";
 
 function CreateOrEditOrder() {
   const navigate = useNavigate();
@@ -1707,12 +1707,7 @@ function CreateOrEditOrder() {
       );
 
       return true;
-    } catch (error) {
-      console.error(
-        "Print error:",
-        error
-      );
-
+    } catch {
       return false;
     } finally {
       setIsPrinting(false);

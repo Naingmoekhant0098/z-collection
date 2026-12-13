@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import BluetoothPrinterService from "../services/BluetoothPrinterService";
+import BluetoothPrinterService from "../../../utils/BluetoothPrinterService";
 import customToast from "../../../components/customToast";
 
 // Header Bluetooth button listens for this to open its connect modal,
@@ -28,9 +28,13 @@ export function useBluetoothPrinter() {
   }, [printer]);
 
   const connectPrinter = useCallback(async () => {
+    // Start the device request synchronously inside the click handler:
+    // mobile browsers require the native picker to be invoked during
+    // the user gesture, so don't await anything before calling it.
+    const devicePromise = printer.requestDevice();
     setIsConnecting(true);
     try {
-      const device = await printer.requestDevice();
+      const device = await devicePromise;
       if (device) {
         await printer.connectToDevice(device);
         customToast.success(
@@ -41,9 +45,15 @@ export function useBluetoothPrinter() {
       }
       return false;
     } catch (error) {
-      console.error("Printer connection error:", error);
-      // NotFoundError = user closed the browser's device picker; not a failure.
-      if (error?.name !== "NotFoundError") {
+      // NotFoundError = picker closed with no device selected/found.
+      // Surface it instead of failing silently (on phones this also
+      // fires when the scan finds nothing, e.g. permission denied).
+      if (error?.name === "NotFoundError") {
+        customToast.error(
+          "No Printer Found",
+          "No printer was selected. Turn the printer on, keep it nearby and unpaired from other phones, then try again."
+        );
+      } else {
         customToast.error("Connection Failed", error.message);
       }
       return false;

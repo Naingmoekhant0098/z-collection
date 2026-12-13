@@ -23,7 +23,16 @@ export function BluetoothPrinterButton() {
     disconnectPrinter,
   } = useBluetoothPrinter();
   const [open, setOpen] = useState(false);
-  const isSupported = !!navigator.bluetooth;
+  // Some browsers expose `navigator.bluetooth` without requestDevice;
+  // only the function guarantees the device picker can open.
+  const isSupported =
+    typeof navigator.bluetooth?.requestDevice === "function";
+  const isSecureContext = window.isSecureContext;
+  // iOS browsers (Safari, Chrome, Firefox) are all WebKit-based and
+  // expose no Web Bluetooth API, so give iOS-specific guidance.
+  const isIOSDevice =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
   // Pages (e.g. Order Detail "Bluetooth Print") can ask the header to
   // open this modal when no printer is connected yet.
@@ -72,8 +81,11 @@ export function BluetoothPrinterButton() {
 
           {!isSupported ? (
             <p className="text-[12px] text-rose-600 bg-rose-50 border border-rose-100 rounded-lg px-3 py-2.5">
-              Web Bluetooth is not supported in this browser. Please use
-              Chrome on desktop or Android.
+              {isIOSDevice
+                ? "iOS does not support Web Bluetooth in Safari or Chrome. Please print from Chrome on Android or a computer, or open this site in the Bluefy browser app on iOS."
+                : !isSecureContext
+                  ? "Bluetooth printing requires a secure (HTTPS) page. Open this site via its https:// address."
+                  : "This browser does not support Web Bluetooth. Please open this site in Chrome on Android (or Chrome/Edge on desktop), with Bluetooth turned on."}
             </p>
           ) : (
             <div className="flex items-center gap-3 p-3 rounded-lg border border-slate-200/70 bg-white">

@@ -76,7 +76,7 @@ export default function MinimalistOrderDetail() {
 
     setIsPrinting(true);
     try {
-      await printer.printReceiptWithCanvas({
+      const payload = {
         name: order?.customer_id?.name || order?.customer?.name,
         phone: order?.customer_id?.phone || order?.customer?.phone,
         address: order?.address,
@@ -84,10 +84,10 @@ export default function MinimalistOrderDetail() {
         total_amount: order?.total_amount,
         payment_method: order?.payment_method,
         payment_status: order?.payment_status,
-      });
+      };
+      await printer.printReceiptWithCanvas(payload);
       customToast.success("Success", "Receipt printed successfully!");
     } catch (error) {
-      console.error("Print error:", error);
       customToast.error("Print Failed", error.message);
     } finally {
       setIsPrinting(false);

@@ -15,7 +15,7 @@ import QRCode from "react-qr-code";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useReactToPrint } from "react-to-print";
 import { OrderService } from "../../services/OrderService";
-import BluetoothPrinterService from "./services/BluetoothPrinterService";
+import BluetoothPrinterService from "../../utils/BluetoothPrinterService";
 import customToast from "../../components/customToast";
 import { format, isValid } from "date-fns";
 
@@ -77,7 +77,6 @@ export default function MinimalistOrderDetail() {
         setShowPrinterControls(false);
       }
     } catch (error) {
-      console.error("Printer connection error:", error);
       customToast.error("Connection Failed", error.message);
     } finally {
       setIsConnecting(false);
@@ -115,7 +114,6 @@ export default function MinimalistOrderDetail() {
       });
       customToast.success("Success", "Receipt printed successfully!");
     } catch (error) {
-      console.error("Print error:", error);
       customToast.error("Print Failed", error.message);
     } finally {
       setIsPrinting(false);
