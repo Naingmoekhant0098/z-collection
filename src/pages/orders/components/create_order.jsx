@@ -1869,6 +1869,11 @@ function CreateOrEditOrder() {
             : "Order saved successfully!"
         );
 
+        // Close the overlay now that the order is saved. Printing runs
+        // afterwards with only the Save button disabled (isPrinting),
+        // so overlay closing is tied to create success, not print success.
+        setIsLoading(false);
+
         // Print receipt
         await printReceipt({
           ...formData,
@@ -2022,12 +2027,14 @@ function CreateOrEditOrder() {
                   isLoading ||
                   isPrinting
                 }
-                className="flex items-center gap-2 bg-main text-white px-4 py-2.5 rounded-lg text-xs hover:bg-slate-800 transition-colors shadow-sm disabled:opacity-50"
+                className="flex items-center gap-2 bg-main text-white px-3.5 py-2 rounded-lg text-[11px] hover:bg-slate-800 transition-colors shadow-sm disabled:opacity-50"
               >
-                <Save className="w-4 h-4" />
+                <Save className="w-3.5 h-3.5" />
 
                 {isLoading
                   ? "Saving..."
+                  : isPrinting
+                  ? "Printing..."
                   : isEditMode
                   ? "Update Order"
                   : "Save Order"}
