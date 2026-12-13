@@ -1874,14 +1874,16 @@ function CreateOrEditOrder() {
         // so overlay closing is tied to create success, not print success.
         setIsLoading(false);
 
-        // Print receipt
-        await printReceipt({
+        // Capture the print payload before clearing the inputs, so the
+        // receipt still prints the values that were just saved.
+        const printPayload = {
           ...formData,
           total_amount:
             formData.total_amount,
-        });
+        };
 
-        // Reset after CREATE
+        // Clear inputs right after a successful CREATE, before printing,
+        // so the form is ready for the next order while the receipt prints.
         if (!isEditMode) {
           setFormData({
             name: "",
@@ -1913,6 +1915,9 @@ function CreateOrEditOrder() {
         }
 
         setSelectedProduct(null);
+
+        // Print receipt (only the Save button stays disabled, via isPrinting)
+        await printReceipt(printPayload);
 
         await loadProducts();
       } else {
