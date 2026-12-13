@@ -1079,8 +1079,6 @@ import {
   ChevronsUpDown,
   Minus,
   Plus,
-  Bluetooth,
-  X,
 } from "lucide-react";
 
 import { cn } from "../../../lib/utils";
@@ -1140,6 +1138,8 @@ function CreateOrEditOrder() {
 
   // =========================================================
   // BLUETOOTH PRINTER
+  // Connecting is done once from the app header Bluetooth icon.
+  // This page only uses the shared printer to auto-print after save.
   // =========================================================
 
   const [printer] = useState(() =>
@@ -1147,13 +1147,6 @@ function CreateOrEditOrder() {
   );
 
   const [isPrinting, setIsPrinting] = useState(false);
-  const [isConnecting, setIsConnecting] = useState(false);
-  const [showPrinterControls, setShowPrinterControls] =
-    useState(false);
-
-  const [printerConnected, setPrinterConnected] = useState(
-    printer.isPrinterConnected()
-  );
 
   // =========================================================
   // FORM STATE
@@ -1216,10 +1209,6 @@ function CreateOrEditOrder() {
 
   useEffect(() => {
     loadProducts();
-
-    setPrinterConnected(
-      printer.isPrinterConnected()
-    );
   }, []);
 
   // =========================================================
@@ -1699,61 +1688,7 @@ function CreateOrEditOrder() {
   }, [formData.items]);
 
   // =========================================================
-  // PRINTER CONNECT
-  // =========================================================
-
-  const connectPrinter = async () => {
-    setIsConnecting(true);
-
-    try {
-      const device =
-        await printer.requestDevice();
-
-      if (device) {
-        await printer.connectToDevice(
-          device
-        );
-
-        setPrinterConnected(true);
-
-        customToast.success(
-          "Connected",
-          `Connected to ${
-            device.name || "Printer"
-          }`
-        );
-
-        setShowPrinterControls(false);
-      }
-    } catch (error) {
-      console.error(
-        "Printer connection error:",
-        error
-      );
-    } finally {
-      setIsConnecting(false);
-    }
-  };
-
-  // =========================================================
-  // PRINTER DISCONNECT
-  // =========================================================
-
-  const disconnectPrinter = () => {
-    if (printer) {
-      printer.disconnect();
-
-      setPrinterConnected(false);
-
-      customToast.error(
-        "Disconnected",
-        "Printer disconnected"
-      );
-    }
-  };
-
-  // =========================================================
-  // PRINT RECEIPT
+  // PRINT RECEIPT (printer is connected from the app header)
   // =========================================================
 
   const printReceipt = async (
@@ -2080,35 +2015,7 @@ function CreateOrEditOrder() {
 
             <div className="flex items-center gap-3">
 
-              {/* PRINTER */}
-
-              <button
-                type="button"
-                onClick={() =>
-                  setShowPrinterControls(
-                    !showPrinterControls
-                  )
-                }
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs transition-colors shadow-sm ${
-                  printerConnected
-                    ? "bg-green-100 text-green-700 hover:bg-green-200"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
-              >
-                <Bluetooth
-                  className={`w-4 h-4 ${
-                    printerConnected
-                      ? "text-green-600"
-                      : ""
-                  }`}
-                />
-
-                {printerConnected
-                  ? "Connected"
-                  : "Connect Printer"}
-              </button>
-
-              {/* SAVE */}
+              {/* SAVE (printer connect is in the app header) */}
 
               <button
                 type="button"
@@ -2134,75 +2041,6 @@ function CreateOrEditOrder() {
             </div>
           </div>
 
-          {/* =================================================
-              PRINTER CONTROLS
-          ================================================== */}
-
-          {showPrinterControls && (
-            <div className="p-4 rounded-xl border border-slate-200 bg-white shadow-sm">
-
-              <div className="flex items-center justify-between">
-
-                <div className="flex items-center gap-3">
-
-                  <div
-                    className={`w-2.5 h-2.5 rounded-full ${
-                      printerConnected
-                        ? "bg-green-500"
-                        : "bg-red-500"
-                    }`}
-                  />
-
-                  <span className="text-sm font-medium">
-                    Printer Status:{" "}
-                    {printerConnected
-                      ? "Connected"
-                      : "Disconnected"}
-                  </span>
-
-                  {printer?.getDeviceName() && (
-                    <span className="text-sm text-slate-600">
-                      •{" "}
-                      {printer.getDeviceName()}
-                    </span>
-                  )}
-
-                </div>
-
-                <div className="flex items-center gap-2">
-
-                  {!printerConnected ? (
-                    <button
-                      type="button"
-                      onClick={
-                        connectPrinter
-                      }
-                      disabled={
-                        isConnecting
-                      }
-                      className="flex items-center gap-2 text-sm bg-main text-white px-4 py-2 rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50"
-                    >
-                      {isConnecting
-                        ? "Connecting..."
-                        : "Connect Printer"}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={
-                        disconnectPrinter
-                      }
-                      className="flex items-center gap-2 text-sm bg-red-100 hover:bg-red-200 text-red-600 px-4 py-2 rounded-lg transition-colors"
-                    >
-                      <X className="w-4 h-4" />
-                      Disconnect
-                    </button>
-                  )}
-
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* =====================================================

@@ -3,6 +3,7 @@ import { Button } from "../../ui/button";
 import { Avatar, AvatarFallback } from "../../ui/avatar";
 import { useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
+import { BluetoothPrinterButton } from "./BluetoothPrinterButton";
 
 const pageTitle = (path) => {
   if (path === "/") return "Dashboard";
@@ -71,6 +72,8 @@ export function Header() {
         </div>
 
         <div className="flex items-center gap-1 md:gap-2">
+          <BluetoothPrinterButton />
+
           <Button
             variant="ghost"
             size="icon"

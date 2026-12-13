@@ -11,8 +11,6 @@ import {
   MapPin,
   User,
   FileText,
-  Bluetooth,
-  X,
 } from "lucide-react";
 import QRCode from "react-qr-code";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -26,7 +24,10 @@ import {
   BreadcrumbSeparator,
 } from "../../components/ui/breadcrumb";
 import { OrderService } from "../../services/OrderService";
-import BluetoothPrinterService from "./services/BluetoothPrinterService";
+import {
+  useBluetoothPrinter,
+  openBluetoothPrinterModal,
+} from "./hooks/useBluetoothPrinter";
 import customToast from "../../components/customToast";
 import { format, isValid } from "date-fns";
 
@@ -38,25 +39,16 @@ export default function MinimalistOrderDetail() {
   const voucherRef = useRef();
   const navigate = useNavigate();
 
-  // Bluetooth printer state - shared singleton, so if the user already
-  // connected on the Create/Edit Order page, this page picks it up too.
-  const [printer] = useState(() => BluetoothPrinterService.getInstance());
-  const [printerConnected, setPrinterConnected] = useState(
-    printer.isPrinterConnected()
-  );
-  const [isConnecting, setIsConnecting] = useState(false);
+  // Connection lives in the app header (Bluetooth icon); this page only
+  // prints. The hook keeps the connected state in sync live.
+  const { printer, printerConnected } = useBluetoothPrinter();
   const [isPrinting, setIsPrinting] = useState(false);
-  const [showPrinterControls, setShowPrinterControls] = useState(false);
 
   useEffect(() => {
     if (id) {
       fetchOrderById(id);
     }
   }, [id]);
-
-  useEffect(() => {
-    setPrinterConnected(printer.isPrinterConnected());
-  }, [printer]);
 
   const fetchOrderById = async (id) => {
     try {
@@ -74,42 +66,11 @@ export default function MinimalistOrderDetail() {
     documentTitle: `Order-${order?.order_number || id}`,
   });
 
-  const connectPrinter = async () => {
-    setIsConnecting(true);
-    try {
-      const device = await printer.requestDevice();
-      if (device) {
-        await printer.connectToDevice(device);
-        setPrinterConnected(true);
-        customToast.success(
-          "Connected",
-          `Connected to ${device.name || "Printer"}`
-        );
-        setShowPrinterControls(false);
-      }
-    } catch (error) {
-      console.error("Printer connection error:", error);
-      customToast.error("Connection Failed", error.message);
-    } finally {
-      setIsConnecting(false);
-    }
-  };
-
-  const disconnectPrinter = () => {
-    printer.disconnect();
-    setPrinterConnected(false);
-    customToast.error("Disconnected", "Printer disconnected");
-  };
-
   const handleBluetoothPrint = async () => {
     if (!order) return;
 
-    if (!printer.isPrinterConnected()) {
-      customToast.success(
-        "Connect Printer",
-        "Please connect to a Bluetooth printer first."
-      );
-      setShowPrinterControls(true);
+    if (!printerConnected) {
+      openBluetoothPrinterModal();
       return;
     }
 
@@ -272,24 +233,13 @@ export default function MinimalistOrderDetail() {
 
           <div className="flex items-center gap-2 pl-11 md:pl-0 flex-wrap">
             <button
-              onClick={() => setShowPrinterControls(!showPrinterControls)}
-              className={`hidden md:flex items-center gap-2 px-4 h-9 rounded-lg text-[11px] font-normal transition-colors ${
-                printerConnected
-                  ? "bg-green-100 text-green-700 hover:bg-green-200"
-                  : "bg-white border border-slate-200/70 text-slate-700 hover:bg-slate-50"
-              }`}
-            >
-              <Bluetooth
-                className={`w-3.5 h-3.5 ${
-                  printerConnected ? "text-green-600" : ""
-                }`}
-              />
-              {printerConnected ? "Printer Connected" : "Connect Printer"}
-            </button>
-
-            <button
               onClick={handleBluetoothPrint}
-              disabled={!printerConnected || isPrinting || !order}
+              disabled={isPrinting || !order}
+              title={
+                printerConnected
+                  ? undefined
+                  : "Connect a printer first (Bluetooth icon in the top header)"
+              }
               className="hidden md:flex items-center justify-center gap-2 bg-pink-500 text-white px-4 h-9 rounded-lg text-[11px] font-normal hover:bg-pink-600 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Printer className="w-3.5 h-3.5" />
@@ -305,48 +255,6 @@ export default function MinimalistOrderDetail() {
             </button> */}
           </div>
         </div>
-
-        {showPrinterControls && (
-          <div className="p-3 rounded-lg border border-slate-200/70 bg-white shadow-none mx-1">
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <div className="flex items-center gap-3">
-                <div
-                  className={`w-2.5 h-2.5 rounded-full ${
-                    printerConnected ? "bg-green-500" : "bg-red-500"
-                  }`}
-                />
-                <span className="text-[12px] font-normal text-slate-700">
-                  Printer Status:{" "}
-                  {printerConnected ? "Connected" : "Disconnected"}
-                </span>
-                {printer?.getDeviceName() && (
-                  <span className="text-sm text-slate-600">
-                    • {printer.getDeviceName()}
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                {!printerConnected ? (
-                  <button
-                    onClick={connectPrinter}
-                    disabled={isConnecting}
-                    className="flex items-center gap-2 text-[11px] font-normal bg-pink-500 text-white px-4 h-9 rounded-lg hover:bg-pink-600 transition-colors disabled:opacity-50"
-                  >
-                    {isConnecting ? "Connecting..." : "Connect Printer"}
-                  </button>
-                ) : (
-                  <button
-                    onClick={disconnectPrinter}
-                    className="flex items-center gap-2 text-[11px] font-normal bg-rose-50 hover:bg-rose-100 text-rose-600 px-4 h-9 rounded-lg transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                    Disconnect
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-2 items-start">
           <div className="lg:col-span-2 space-y-2">
@@ -505,24 +413,8 @@ export default function MinimalistOrderDetail() {
 
             <div className="grid grid-cols-1 md:hidden gap-2">
               <button
-                onClick={() => setShowPrinterControls(!showPrinterControls)}
-                className={`w-full flex items-center justify-center gap-2 px-4 h-9 rounded-lg text-[11px] font-normal transition-colors ${
-                  printerConnected
-                    ? "bg-green-100 text-green-700 hover:bg-green-200"
-                    : "bg-white border border-slate-200/70 text-slate-700 hover:bg-slate-50"
-                }`}
-              >
-                <Bluetooth
-                  className={`w-3.5 h-3.5 ${
-                    printerConnected ? "text-green-600" : ""
-                  }`}
-                />
-                {printerConnected ? "Printer Connected" : "Connect Printer"}
-              </button>
-
-              <button
                 onClick={handleBluetoothPrint}
-                disabled={!printerConnected || isPrinting || !order}
+                disabled={isPrinting || !order}
                 className="w-full flex items-center justify-center gap-2 bg-pink-500 text-white px-4 h-9 rounded-lg text-[11px] font-normal hover:bg-pink-600 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Printer className="w-3.5 h-3.5" />

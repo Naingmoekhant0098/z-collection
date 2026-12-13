@@ -15,8 +15,20 @@ class BluetoothPrinterService {
     this.characteristic = null;
     this.isConnected = false;
     this.deviceName = null;
+    this._listeners = new Set();
 
     BluetoothPrinterService.instance = this;
+  }
+
+  // Let any component (header, order detail, create/edit) react live when
+  // the connection state changes, instead of only reading it on mount.
+  subscribe(listener) {
+    this._listeners.add(listener);
+    return () => this._listeners.delete(listener);
+  }
+
+  _notify() {
+    this._listeners.forEach((listener) => listener());
   }
 
   static getInstance() {
@@ -56,8 +68,18 @@ class BluetoothPrinterService {
       this.device = device;
       this.deviceName = device.name || "Printer";
 
+      // If the printer drops (out of range / turned off) reflect that
+      // everywhere instead of staying stuck on "Connected".
+      device.addEventListener("gattservicedisconnected", () => {
+        this.isConnected = false;
+        this.server = null;
+        this.characteristic = null;
+        this._notify();
+      });
+
       if (device.gatt && device.gatt.connected) {
         this.isConnected = true;
+        this._notify();
         return true;
       }
 
@@ -116,10 +138,12 @@ class BluetoothPrinterService {
 
       await this.initializePrinter();
 
+      this._notify();
       return true;
     } catch (error) {
       console.error("Connection error:", error);
       this.isConnected = false;
+      this._notify();
       throw error;
     }
   }
@@ -283,6 +307,7 @@ class BluetoothPrinterService {
     this.server = null;
     this.characteristic = null;
     this.deviceName = null;
+    this._notify();
   }
 
   getDeviceName() {
